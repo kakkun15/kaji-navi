@@ -52,7 +52,7 @@ with sync_playwright() as p:
         pg.evaluate("__navi.mut(s => { s.temp = 1650; s.v = [480,null,285,null,300,null]; })"); idle(pg)
         pg.evaluate("__navi.startAct(__navi.G.acts.find(a => a.t.id === 'tataku' && a.tg[0] === 4))"); idle(pg)
         chk(f'[{tag}] 戻りの回: 叩いたマスから聞く', pg.evaluate('__navi.pend.cur') == 4 and pg.evaluate(FIT)); pg.screenshot(path=f'{OUT}/yumon_{size}_4.png')
-        press(pg, 320, 300); pg.screenshot(path=f'{OUT}/yumon_{size}_5.png'); chk(f'[{tag}] 戻りの回: 叩いていないマスは6択', pg.locator('#dVals button').count() == 6 and pg.evaluate(FIT) and pg.evaluate(HID))
+        press(pg, 320, 300); pg.screenshot(path=f'{OUT}/yumon_{size}_5.png'); chk(f'[{tag}] 戻りの回: 今入れるマスが光る', pg.evaluate("document.querySelector('#board .cell.cur').dataset.i === '0' && document.querySelector('#board .cell.cur').classList.contains('hit')")); chk(f'[{tag}] 戻りの回: 叩いていないマスは6択', pg.locator('#dVals button').count() == 6 and pg.evaluate(FIT) and pg.evaluate(HID))
         press(pg, 466, 480); press(pg, 285, 285); idle(pg)
         g = pg.evaluate("({v: __navi.s.v, T: __navi.s.temp, p: !!__navi.pend, L: JSON.parse(localStorage.getItem('kajiNaviRetLog')).slice(-1)[0]})")
         chk(f'[{tag}] 戻りの回: 数字がそのまま入り、上が減ったと分かる {g["v"]}', g['v'][0] == 466 and g['v'][2] == 285 and g['v'][4] == 320 and g['T'] == 1600 and not g['p'] and g['L']['pick'] == 0 and g['L']['before'][0] == 480)

@@ -81,7 +81,9 @@ function render(){
   const rows = G.cells.length / 2, best = hitP ? hitP.a : ret ? null : qs && qs[0] && qs[0].a, tg = best && best.t.area ? best.tg : [];
   const picking = Array.isArray(s.lit);
   // 何マスも叩く技(じか入れ): 今入れるマスだけ光らせる。入れたマスは「今の値 → 入れた値」
-  const seq = isBtn() && tg.length > 1 && !picking && !s.dead, cur = hitP && hitP.once ? hitP.cur : !seq ? -1 : hitP ? hitP.cur : Math.min(...tg);
+  // 戻りの後の数字だけを入れる時(once)は、叩いていないマスも順に光らせる
+  const once = !!(hitP && hitP.once), hc = once ? pendOrder(hitP).filter(i => !hitP.fix[i]) : tg;
+  const seq = once || isBtn() && tg.length > 1 && !picking && !s.dead, cur = !seq ? -1 : hitP ? hitP.cur : Math.min(...tg);
   const nr = !picking && !ret && !s.dead ? nextRet(best) : null, nrj = nr ? nr.j : -1, orb = isOrb();
   let h = '';
   for(let r = 0; r < rows; r++){
@@ -92,7 +94,7 @@ function render(){
       if(!z){ h += '<div class="cell gap"></div>'; continue; }
       const done = !!(hitP && hitP.filled && hitP.filled[i] && !(hitP.fix && hitP.fix[i]) && hitP.per.some(x => x.j === i));
       const v = done ? hitP.per.find(x => x.j === i).its[hitP.sel[i]].w : s.v[i], top = Math.max(z[1] * 1.08, v + 1);
-      const cls = ['cell', v > z[1] ? (orb ? 'over movr' : 'over') : v >= z[0] ? 'in' : '', tg.includes(i) ? 'hit' : '', s.lit === i ? 'litc' : '',
+      const cls = ['cell', v > z[1] ? (orb ? 'over movr' : 'over') : v >= z[0] ? 'in' : '', hc.includes(i) ? 'hit' : '', s.lit === i ? 'litc' : '',
                    picking && s.lit.includes(i) ? 'pick' : '', i === cur ? 'cur' : '', done ? 'done' : '', ret && ret.per[0].j === i ? 'retc' : ''].join(' ');
       const tags = (tg.includes(i) ? '<i>叩く</i>' : '') + (s.lit === i ? '<i class="lit">光</i>' : '') + (ret && ret.retPred === i ? '<i class="pred">予想</i>' : '');
       const b = s.bel[i], nz = b.map((p, q) => p > 1e-9 ? z[0] + q : null).filter(x => x !== null);
@@ -116,13 +118,15 @@ function render(){
 }
 function actName(a){ return a ? a.t.name : 'ここでやめる(仕上げ)'; }
 // マスの呼び名(ゲーム画面の位置。使っている段だけで数える: 2段なら 上・下、3段なら 上・中・下)
-function posName(i){
+function posName(i, full){
   const rs = [...new Set(G.active.map(j => Math.floor(j / 2)))].sort((a, b) => a - b), k = rs.indexOf(Math.floor(i / 2));
   const row = rs.length === 2 ? ['上', '下'][k] : rs.length === 3 ? ['上', '中', '下'][k] : rs.length === 1 ? '' : (k + 1) + '段目';
+  // 縦1列の easy の商材(幽紋刀)は「上・中・下」だけ。full は声の文(録った声が「左上」なので)
+  if(!full && G.def.easy && rs.length > 1 && G.active.every(j => j % 2 === i % 2)) return row;
   return (i % 2 === 0 ? '左' : '右') + row;
 }
 const isRand = a => !!a && a.t.area === 'rand';      // みだれ打ち(どのマスに当たるか分からない)
-function tgName(a){ return isRand(a) ? 'ランダム4回' : a && a.tg.length ? a.tg.map(posName).join('・') : ''; }
+function tgName(a){ return isRand(a) ? 'ランダム4回' : a && a.tg.length ? a.tg.map(i => posName(i)).join('・') : ''; }
 function pct(x){ return (x * 100).toFixed(x > 0.995 || x < 0.005 ? 0 : 1) + '%'; }
 // 叩くマスの小さい図(盤面と同じ並び。叩くマスだけ塗る)
 function miniMap(tg){
