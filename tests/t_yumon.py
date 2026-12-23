@@ -26,7 +26,7 @@ def key(pg, w, v0):                        # 1マス分を数字キーで打つ�
     if w == v0: pg.click('#ez [data-e=same]'); return 1
     n = 0
     for d in str(w): pg.click(f'#ez [data-d="{d}"]'); n += 1
-    if pg.locator('#ez [data-e=force]').count() and f'ほんとに {w}' in pg.inner_text('#ez [data-e=force]'): pg.click('#ez [data-e=force]'); n += 1      # まず出ない数字は聞き直される
+    if pg.locator('#ez [data-e=force]').count() and f'{w} で正しい' in pg.inner_text('#ez [data-e=force]'): pg.click('#ez [data-e=force]'); n += 1      # まず出ない数字は聞き直される
     return n
 def put3(pg, vals):                        # いま聞かれているマスから順に入れる
     n = 0
@@ -41,7 +41,7 @@ with sync_playwright() as p:
         tag = f'{w}x{h} {size}'; ctx, pg, errs = page(b, w, h, {'focus': 253, 'size': size})
         chk(f'[{tag}] はじめてなら つかいかたが出る', pg.is_visible('#ezH')); pg.click('#ezHok'); chk(f'[{tag}] 閉じる', not pg.is_visible('#ezH'))
         chk(f'[{tag}] 最初の画面: 技の名前と「使ったよ」が見える', pg.evaluate(STEP) == 'use' and pg.evaluate(SEEN) and pg.evaluate(FIT) and '火力上げ' in pg.inner_text('#ez') and not pg.is_visible('.foot'))
-        pg.click('#ez [data-e=done]'); idle(pg); chk(f'[{tag}] 火力上げが進む', pg.evaluate('__navi.s.temp') > 1000 and '使った' in pg.inner_text('#ez .eok'))
+        pg.click('#ez [data-e=done]'); idle(pg); chk(f'[{tag}] 火力上げが進む', pg.evaluate('__navi.s.temp') > 1000 and '使用' in pg.inner_text('#ez .eok'))
         pg.click('#ez [data-e=undo]'); idle(pg); chk(f'[{tag}] 1つ前に もどる', pg.evaluate('__navi.s.temp') == 1000)
         # 戻りが来る みだれ打ち(1650→1600)。数字だけ入れる
         pg.evaluate("__navi.mut(s => { s.temp = 1650; s.v = [312,null,180,null,262,null]; s.first = false; s.F = 150; })"); idle(pg)
@@ -64,7 +64,7 @@ with sync_playwright() as p:
         # 打ちかけの数字は、ほかのマスを押しても消えない・同じ技が続く時の言葉
         pg.evaluate("__navi.mut(s => { s.temp = 1950; s.v = [100,null,90,null,120,null]; s.F = 200; s.hs = 0; })"); idle(pg); pg.click('#ez .main'); pg.click('#ez [data-d="1"]'); pg.click('#ez [data-d="2"]'); pg.click('#ez [data-c="2"]'); key(pg, 90, 90); pg.click('#ez [data-c="0"]') if pg.evaluate(CUR) != 0 else None
         chk(f'[{tag}] 打ちかけが残る', '12' in pg.inner_text('#ez .ec .cur')); pg.click('#ez [data-d="1"]'); key(pg, 163, 120); pg.click('#ez [data-e=okall]'); idle(pg)
-        chk(f'[{tag}] 同じ技が続くと「もう1回」', 'みだれ打ち' not in pg.inner_text('#ez .en') or 'もう1回' in pg.inner_text('#ez .es small'))
+        chk(f'[{tag}] 同じ技が続くと「もう1回」', 'みだれ打ち' not in pg.inner_text('#ez .en') or 'もう一度' in pg.inner_text('#ez .es small'))
         # まず出ない数字(会心が4回続いた時だけの 171)は「ほんとに?」と聞く。17 は止まらずに進む
         pg.evaluate("__navi.mut(s => { s.temp = 1950; s.v = [0,null,0,null,0,null]; s.F = 220; s.hs = 0; })"); idle(pg); pg.click('#ez .main'); key(pg, 17, 0); chk(f'[{tag}] 17 で次へ進む', pg.evaluate(CUR) == 2)
         pg.click('#ez [data-c="0"]'); key(pg, 17, 0); chk(f'[{tag}] 直す時も 17 で進む', pg.evaluate(CUR) == 2)
@@ -78,7 +78,7 @@ with sync_playwright() as p:
         chk(f'[{tag}] その後も たまったまま', pg.evaluate('[__navi.s.hs, __navi.s.v[0]]') == [1, 121])
         # ひっさつ・数字を直す
         pg.evaluate("__navi.mut(s => { s.temp = 1950; s.v = [100,null,90,null,120,null]; s.F = 200; s.hs = 0; })"); idle(pg); pg.click('#ez [data-e=hs]'); idle(pg); chk(f'[{tag}] ひっさつを押すと たまる', pg.evaluate('__navi.s.hs') == 1 and pg.is_visible('#ez .eh.on'))
-        pg.click('#ez [data-e=help]'); pg.click('#ezFix'); pg.click('#ezFx [data-f="2"]'); pg.click('#ezFx [data-d="9"]'); pg.click('#ezFx [data-d="5"]'); chk(f'[{tag}] 直す画面が収まる', pg.evaluate("document.querySelector('#ezF .sheet').getBoundingClientRect().bottom <= innerHeight")); pg.screenshot(path=f'{OUT}/yumon_{size}_fix.png'); pg.click('#ezFok'); idle(pg); chk(f'[{tag}] 数字を直せる', pg.evaluate('__navi.s.v[2]') == 95 and '中95' in pg.inner_text('#ez .eok') and pg.evaluate(FIT))
+        pg.click('#ez [data-e=help]'); pg.click('#ezFix'); pg.click('#ezFx [data-f="2"]'); pg.click('#ezFx [data-d="9"]'); pg.click('#ezFx [data-d="5"]'); chk(f'[{tag}] 直す画面が収まる', pg.evaluate("document.querySelector('#ezF .sheet').getBoundingClientRect().bottom <= innerHeight")); pg.screenshot(path=f'{OUT}/yumon_{size}_fix.png'); pg.click('#ezFok'); idle(pg); chk(f'[{tag}] 数字を直せる', pg.evaluate('__navi.s.v[2]') == 95 and '中 95' in pg.inner_text('#ez .eok') and pg.evaluate(FIT))
         # 外から値を渡す(startAct → commitReels → 戻り)は今までどおり
         pg.evaluate("__navi.mut(s => { s.temp = 1650; s.v = [480,null,285,null,300,null]; s.hs = 0; })"); idle(pg)
         pg.evaluate("__navi.startAct(__navi.G.acts.find(a => a.t.id === 'tataku' && a.tg[0] === 4)); __navi.commitReels({4: 320})"); idle(pg)
