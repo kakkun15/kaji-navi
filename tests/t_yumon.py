@@ -9,7 +9,7 @@ def chk(name, ok):
     print(('OK ' if ok else 'NG ') + name)
     if not ok: ng.append(name)
 def idle(pg):
-    pg.wait_for_function('window.__navi && !window.__navi.busy && (window.__navi.qs || window.__navi.s.dead || window.__navi.pend)', timeout=60000); pg.wait_for_timeout(60)
+    pg.wait_for_function('window.__navi && !window.__navi.busy && (window.__navi.qs || window.__navi.s.dead || window.__navi.pend)', timeout=60000); pg.wait_for_timeout(60); pg.wait_for_function("!document.querySelector('#ez .main:disabled')")
 INIT = "if(!sessionStorage.getItem('x')){ sessionStorage.setItem('x','1'); localStorage.clear(); localStorage.setItem('kajiNaviCfgV2', '%s'); localStorage.setItem('kajiNaviPowerV1','%s'); localStorage.setItem('kajiNaviVoiceV1','0'); }"
 def page(b, w, h, cfg, power='normal'):
     ctx = b.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True, device_scale_factor=2)
@@ -48,7 +48,7 @@ with sync_playwright() as p:
         chk(f'[{tag}] 盤面の3行がいつも見える', pg.locator('#ez .ec button').count() == 3)
         chk(f'[{tag}] みだれ打ちが出る', 'みだれ打ち' in pg.inner_text('#ez .en')); chk(f'[{tag}] 使う前は数字キーが出ない', pg.locator('#ez .ek').count() == 0)
         ROW = "document.querySelector('#ez .ec').getBoundingClientRect().top"; y0 = pg.evaluate(ROW)
-        pg.click('#ez [data-e=next]'); y1 = pg.evaluate(ROW); chk(f'[{tag}] 盤面の場所が動かない {y0:.0f} → {y1:.0f}', abs(y0 - y1) < 1); chk(f'[{tag}] 数字の画面が収まる', pg.evaluate(STEP) == 'num' and pg.evaluate(SEEN) and pg.evaluate(FIT)); pg.screenshot(path=f'{OUT}/yumon_{size}_num.png')
+        pg.click('#ez [data-e=next]'); y1 = pg.evaluate(ROW); chk(f'[{tag}] 盤面の場所が動かない {y0:.0f} → {y1:.0f}', abs(y0 - y1) < 1); chk(f'[{tag}] 温度・集中力は使った後の値', pg.inner_text('#ez .ebs').split()[1] == '1600' and pg.inner_text('#ez .ebs').split()[3] == '143'); chk(f'[{tag}] 数字の画面が収まる', pg.evaluate(STEP) == 'num' and pg.evaluate(SEEN) and pg.evaluate(FIT)); pg.screenshot(path=f'{OUT}/yumon_{size}_num.png')
         key(pg, 345, 312); chk(f'[{tag}] 打ち終わると次のマスへ', pg.evaluate(CUR) == 2)
         pg.click('#ez [data-d="9"]'); pg.click('#ez [data-d="9"]'); pg.click('#ez [data-d="9"]'); chk(f'[{tag}] 出ないはずの数字は聞き直す', pg.is_visible('#ez [data-e=force]') and pg.evaluate(FIT)); pg.click('#ez [data-e=back]'); chk(f'[{tag}] 打ち直せる', pg.evaluate(STEP) == 'num' and pg.evaluate(CUR) == 2)
         pg.click('#ez [data-e=undo]'); chk(f'[{tag}] もどると1つ前のマス', pg.evaluate(CUR) == 0); key(pg, 331, 312)
@@ -68,6 +68,9 @@ with sync_playwright() as p:
         chk(f'[{tag}] 打ちかけが残る', '12' in pg.inner_text('#ez .ec .cur')); pg.click('#ez [data-d="1"]'); key(pg, 163, 120); pg.click('#ez [data-e=okall]'); idle(pg)
         chk(f'[{tag}] 同じ技が続くと「もう1回」', 'みだれ打ち' not in pg.inner_text('#ez .en') or 'もう一度' in pg.inner_text('#ez .es small'))
         pg.evaluate("__navi.mut(s => { s.temp = 950; s.v = [488,null,290,null,404,null]; s.F = 45; s.hs = 0; })"); idle(pg); chk(f'[{tag}] 叩くマスが盤面で光る', pg.evaluate("[...document.querySelectorAll('#ez .ec .hit')].map(b => +b.dataset.i).join() === __navi.qs[0].a.tg.join()") and pg.evaluate(SEEN))
+        # 1つだけの数値の直後に、同じ場所をもう一度押しても「使った」にならない
+        pg.evaluate("__navi.mut(s => { s.temp = 1900; s.v = [488,null,290,null,300,null]; s.F = 60; s.hs = 0; })"); idle(pg); pg.click('#ez [data-e=help]'); pg.click('#ezOther'); pg.click('#ezOl [data-id=tataku]'); pg.locator('#ezOl button', has_text='下').click(); put3(pg, {4: 320})
+        pg.wait_for_function('!__navi.busy && __navi.qs'); d = pg.evaluate("(() => { const b = document.querySelector('#ez .main'); const x = b && b.disabled; if(b) b.click(); return [x, !!document.querySelector('#ez .ek')]; })()"); chk(f'[{tag}] 続けて押しても1手進まない {d}', d == [True, False]); idle(pg)
         # まず出ない数字(会心が4回続いた時だけの 171)は「ほんとに?」と聞く。17 は止まらずに進む
         pg.evaluate("__navi.mut(s => { s.temp = 1950; s.v = [0,null,0,null,0,null]; s.F = 220; s.hs = 0; })"); idle(pg); pg.click('#ez .main'); key(pg, 17, 0); chk(f'[{tag}] 17 で次へ進む', pg.evaluate(CUR) == 2)
         pg.click('#ez [data-c="0"]'); key(pg, 17, 0); chk(f'[{tag}] 直す時も 17 で進む', pg.evaluate(CUR) == 2)
