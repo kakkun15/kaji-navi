@@ -74,7 +74,7 @@ with sync_playwright() as p:
         chk(f'[{tag}] その後も たまったまま', pg.evaluate('[__navi.s.hs, __navi.s.v[0]]') == [1, 121])
         # ひっさつ・数字を直す
         pg.evaluate("__navi.mut(s => { s.temp = 1950; s.v = [100,null,90,null,120,null]; s.F = 200; s.hs = 0; })"); idle(pg); pg.click('#ez [data-e=hs]'); idle(pg); chk(f'[{tag}] ひっさつを押すと たまる', pg.evaluate('__navi.s.hs') == 1 and pg.is_visible('#ez .eh.on'))
-        pg.click('#ez [data-e=help]'); pg.click('#ezFix'); pg.fill('#ezFx input[data-f="2"]', '95'); pg.click('#ezFok'); idle(pg); chk(f'[{tag}] 数字を直せる', pg.evaluate('__navi.s.v[2]') == 95)
+        pg.click('#ez [data-e=help]'); pg.click('#ezFix'); pg.click('#ezFx [data-f="2"]'); pg.click('#ezFx [data-d="9"]'); pg.click('#ezFx [data-d="5"]'); chk(f'[{tag}] 直す画面が収まる', pg.evaluate("document.querySelector('#ezF .sheet').getBoundingClientRect().bottom <= innerHeight")); pg.screenshot(path=f'{OUT}/yumon_{size}_fix.png'); pg.click('#ezFok'); idle(pg); chk(f'[{tag}] 数字を直せる', pg.evaluate('__navi.s.v[2]') == 95)
         # 外から値を渡す(startAct → commitReels → 戻り)は今までどおり
         pg.evaluate("__navi.mut(s => { s.temp = 1650; s.v = [480,null,285,null,300,null]; s.hs = 0; })"); idle(pg)
         pg.evaluate("__navi.startAct(__navi.G.acts.find(a => a.t.id === 'tataku' && a.tg[0] === 4)); __navi.commitReels({4: 320})"); idle(pg)

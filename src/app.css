@@ -288,14 +288,14 @@ select{font:inherit;font-weight:700;padding:6px 10px;border:1px solid var(--line
 @media (max-width:380px){ .cell .v{font-size:calc(34px * var(--k))} .top .stat b{font-size:20px} .top select{font-size:14px} }
 
 /* ---- かんたん画面(ui/easy.js) ---- */
-body.easy .foot, body.easy .stats, body.easy #hsRow, body.easy #msg, body.easy #reset{display:none!important}
+body.easy .foot, body.easy .stats, body.easy #hsRow, body.easy #msg, body.easy #reset, body.easy #gearB{display:none!important}
 #ez{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px}
 #ez button{font-weight:800}
 .eok{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--good);font-size:15px;font-weight:800;margin-bottom:6px;min-height:36px;letter-spacing:-.02em}.eok button{flex:none;min-height:36px;padding:2px 12px;font-size:14px;color:var(--ink)}
 .es{display:flex;flex-direction:column;align-items:center;text-align:center}
 .es small{font-size:17px;font-weight:800;color:var(--ink)}
 .es .en{font-size:calc(40px * var(--k));font-weight:800;color:var(--accent);line-height:1.25;white-space:nowrap}.es .en span{font-size:.7em;margin-left:8px}
-.es .ew{font-size:18px;font-weight:700;color:var(--sub);min-height:1.5em}.es .ew b{font-size:calc(36px * var(--k));color:var(--ink);line-height:1.15}.es .ew small{font-size:14px;color:var(--sub)}.es .ew u{text-decoration:none;color:var(--gold)}
+.es .ew{font-size:18px;font-weight:700;color:var(--sub);min-height:1.5em}.es .ew b{font-size:calc(36px * var(--k));color:var(--ink);line-height:1.15}.es .ew small{font-size:14px;color:var(--sub)}.es .ew u{text-decoration:none;display:inline-block;margin-top:4px;padding:2px 12px;border:2px solid var(--gold);border-radius:8px;color:var(--gold)}
 #ez>.main{width:100%;min-height:64px;font-size:22px;margin-top:8px}
 .eh{display:block;width:100%;margin-top:10px;border:2px solid var(--crit);border-radius:10px;color:var(--crit);background:transparent;font-size:16px;letter-spacing:-.03em;padding:6px 4px;font-weight:800;min-height:48px;text-align:center}
 .eh.on{padding:6px;background:#4a1c3a;color:#fff}.eh.on b,.eh.on small{display:block}.eh.on small{font-size:14px}
@@ -317,7 +317,7 @@ body.easy .foot, body.easy .stats, body.easy #hsRow, body.easy #msg, body.easy #
 .eh small{display:block;font-size:13px;letter-spacing:0;opacity:.85}
 body.eznum .top{display:none}
 body.eznum main{padding-top:6px} body.eznum #ez{padding-top:6px}
-.ezo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.ezo button{font-size:18px;font-weight:800;min-height:52px;padding:4px}
+.ezo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.ezo.one{grid-template-columns:1fr}.ezo button{font-size:18px;font-weight:800;min-height:52px;padding:4px}
 #ezOt,#ezM h2,#ezF h2{font-size:18px;color:var(--ink)}
 .em2{margin-top:8px;font-size:15px;font-weight:700;color:var(--sub);text-align:center}.em2 b{color:var(--amb)}
 .ec.big button{flex-direction:column;gap:0;min-height:76px}.ec.big b{font-size:32px;line-height:1.1}.ec s{text-decoration:none;opacity:.45}
@@ -336,8 +336,7 @@ body.easy .board{gap:6px}
 .cell.ez.in .eg em{color:var(--good)} .cell.ez.over{border-color:var(--line)} .cell.ez.over .v,.cell.ez.over .eg em{color:var(--amb)}
 .ebs{font-size:13px;font-weight:700;color:var(--sub);text-align:right}
 .ezl{display:grid;gap:8px}.ezl button{font-size:18px;font-weight:800;min-height:56px;text-align:left}.ezl small{display:block;font-size:14px;color:var(--sub)}
-.ezf{display:grid;gap:8px;margin-bottom:12px}.ezf label{display:flex;align-items:center;justify-content:space-between;font-size:18px;font-weight:800}
-.ezf input{width:130px;font:inherit;font-size:24px;text-align:center;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--sunk);color:var(--ink)}
+.ezf{margin:8px 0 12px}
 .ezh p{display:flex;gap:12px;align-items:center;font-size:18px;font-weight:700;margin:14px 0;line-height:1.5}.ezh b{color:var(--accent)}
 .ezh i{flex:none;width:34px;height:34px;border-radius:50%;background:var(--accent);color:#1a0d02;font:800 20px/34px system-ui,sans-serif;text-align:center}
 body.easy .modal{align-items:flex-start}body.easy .sheet{border-radius:0 0 16px 16px;border:1px solid var(--line);border-top:0}
