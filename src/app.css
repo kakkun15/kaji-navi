@@ -287,70 +287,37 @@ select{font:inherit;font-weight:700;padding:6px 10px;border:1px solid var(--line
   .foot{padding-block:8px calc(8px + env(safe-area-inset-bottom,0px))} .rec{margin-bottom:4px;min-height:0;line-height:1.3} .rec .nm{font-size:calc(20px * var(--k))} .rec .tg{font-size:max(13px,calc(14px * var(--k)))} .rec .p b{font-size:17px} .dlab{margin-bottom:4px} }
 @media (max-width:380px){ .cell .v{font-size:calc(34px * var(--k))} .top .stat b{font-size:20px} .top select{font-size:14px} }
 
-/* ---- かんたん画面(ui/easy.js) ---- 黒鉄と真鍮。技の名前は明朝。角は立てて、箱より罫線で区切る */
-body.easy{--bg:#0d0c0b;--bg2:#141210;--card:#171513;--card2:#1c1a17;--sunk:#0a0908;--line:#322d27;--ink:#ece6da;--sub:#a59c8d;--ink2:#5c5347;
-  --brass:#c9a35a;--shu:#d8604a;--accent:var(--brass);--good:#b9c7a4;--amb:#e0b064;--btn1:#c9a35a;--btn2:#a98543;
-  --min:'KajiMin',"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif}
-body.easy, html:has(body.easy){background:#0d0c0b}
-body.easy .foot, body.easy .stats, body.easy #hsRow, body.easy #msg, body.easy #reset, body.easy #gearB{display:none!important}
-body.easy button{border-radius:3px;font-weight:600}
-body.easy button.main{background:var(--brass);border-color:var(--brass);color:#17120a;font-weight:700;letter-spacing:.06em}
-body.easy button.main:active{background:var(--btn2)}
-body.easy .top{margin-bottom:14px;border-bottom:1px solid var(--line);padding-bottom:8px}
-body.easy .top select{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23a59c8d'/%3E%3C/svg%3E") no-repeat right 8px center;border:0;border-radius:0;color:var(--ink);font:600 20px/1.2 var(--min);letter-spacing:.12em}
-#ez{margin-bottom:22px}
-.epr{display:flex;align-items:baseline;justify-content:space-between;color:var(--sub)}
-.epr b{font:600 17px/1.3 var(--min);letter-spacing:.14em;color:var(--brass)}.epr small{font-size:13px;letter-spacing:.1em}
-.ebl{display:block;width:100%;height:auto;margin:4px 0 12px}
-.eok{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--ink);font-size:15px;font-weight:500;min-height:36px;font-variant-numeric:tabular-nums}
-.eok button{flex:none;min-height:36px;padding:2px 14px;font-size:14px;color:var(--sub);background:transparent}
-.es{display:flex;flex-direction:column;align-items:center;text-align:center;padding:6px 0 4px}
-.es small{font-size:15px;font-weight:500;color:var(--sub);letter-spacing:.06em}.es small b{color:var(--amb);font-weight:700}
-.es .en{font:600 calc(44px * var(--k))/1.3 var(--min);color:var(--ink);letter-spacing:.06em;white-space:nowrap}.es .en span{font-size:.55em;color:var(--brass);margin-left:10px}
-.es.wait .en{font-size:22px;color:var(--sub);line-height:4}
-.es .ew{font-size:16px;font-weight:500;color:var(--sub);min-height:1.5em;line-height:1.6}.es .ew>small:first-child{margin-right:10px}
-.es .ew b{font:600 calc(34px * var(--k))/1.2 var(--min);color:var(--brass)}
-.es .ew u{text-decoration:none;display:inline-block;margin-top:6px;padding:3px 14px;border-block:1px solid var(--amb);color:var(--amb);font-size:15px}
-#ez>.main{width:100%;min-height:60px;font-size:20px;margin-top:12px}
-.eh{display:block;width:100%;margin-top:10px;border:1px solid var(--shu);border-radius:3px;color:var(--shu);background:transparent;font-size:16px;padding:6px 4px;min-height:48px;text-align:center}
-.eh.on{background:#2b1410;color:#f0d9d0}.eh.on b,.eh.on small{display:block}.eh.on b{font:600 18px/1.4 var(--min);letter-spacing:.14em}.eh.on small{font-size:14px;opacity:.85}
-.ex{display:flex;justify-content:space-between;gap:8px;margin-top:8px}
-.ebk{font-size:15px;color:var(--sub);background:transparent;border-color:transparent!important;padding:8px 6px}
-body.eznum .top{display:none} body.eznum main{padding-top:10px}
-.eq2{font-size:18px;font-weight:500;text-align:center;margin:0 0 8px;height:36px;line-height:36px;white-space:nowrap;font-variant-numeric:tabular-nums}.eq2 b{font:600 26px/36px var(--min);color:var(--brass)}
-.eq2 b.d{font-family:inherit}
-.ec{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin-bottom:8px}
-.ec button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 6px;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0!important}
-.ec small{font:600 16px/1 var(--min);color:var(--sub)}.ec b{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
-.ec .cur{border-bottom:2px solid var(--brass);background:#1d1810}.ec .cur small{color:var(--brass)}
-.ec .cur b i{display:inline-block;width:2px;height:.8em;background:var(--brass);margin-left:3px;animation:blink2 1s steps(2) infinite}
-@keyframes blink2{50%{opacity:0}}
-.ec.big button{flex-direction:column;gap:2px;min-height:80px;background:var(--card)}.ec.big b{font-size:32px;line-height:1.1}
-.ek{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line)}
-.ek button,.ek>span{min-height:48px;font-size:26px;font-weight:500!important;padding:0;background:var(--card);border:0;border-radius:0!important}
-.ek button.s{font-size:15px;line-height:1.25;color:var(--sub);background:var(--sunk);font-variant-numeric:tabular-nums}
-.em2{margin-top:8px;font-size:15px;font-weight:500;color:var(--sub);text-align:center}.em2 b{color:var(--amb);font-weight:600}
-.ey{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 0}.ey button{min-height:68px;font-size:20px;border:1px solid var(--brass)}
-.ebig{width:100%;min-height:52px;margin-top:8px;font-size:17px;background:transparent}
-.ee{border-left:3px solid var(--shu);background:#1d1210;padding:10px 14px;font-weight:500;font-size:16px;margin-bottom:8px}
-body.easy .board{gap:0}
-.ebt{font-size:14px;font-weight:500;color:var(--sub);letter-spacing:.1em;padding-bottom:4px;border-bottom:1px solid var(--line)}
-.cell.ez{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:8px;padding:4px 2px;min-height:52px;text-align:left;cursor:default;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;
-  background:linear-gradient(var(--brass),var(--brass)) left bottom/var(--p,0%) 2px no-repeat}
-.cell.ez .ep{font:600 20px/1 var(--min);color:var(--sub)}
-.cell.ez .v{font-size:calc(30px * var(--k));font-weight:600;text-align:left;color:var(--ink)}
-.cell.ez .eg{display:flex;flex-direction:column;align-items:flex-end;line-height:1.35;color:var(--sub);font-weight:500;font-variant-numeric:tabular-nums}
-.cell.ez .eg small{font-size:14px} .cell.ez .eg em{font-style:normal;font-size:16px;color:var(--ink)}
-.cell.ez.in .eg em,.cell.ez.in .v{color:var(--good)} .cell.ez.over .v,.cell.ez.over .eg em{color:var(--amb)}
-.ebs{display:grid;grid-template-columns:1fr 1fr 1.3fr;margin-top:14px}
-.ebs span{display:flex;flex-direction:column;padding:0 12px;border-left:1px solid var(--line)}.ebs span:first-child{padding-left:2px;border:0}
-.ebs small{font-size:13px;color:var(--sub)}.ebs b{font-size:21px;font-weight:600;font-variant-numeric:tabular-nums}.ebs em{font-style:normal;font-size:.65em;color:var(--sub);margin-left:2px}
-body.easy .modal{align-items:flex-start}body.easy .sheet{border-radius:0;border:0;border-bottom:1px solid var(--brass);padding:18px 16px}
-body.easy .sheet h2{font:600 20px/1.4 var(--min);letter-spacing:.14em;color:var(--ink);margin-bottom:12px}
-.ezl{display:grid}.ezl button{font-size:17px;min-height:54px;text-align:left;background:transparent;border:0;border-top:1px solid var(--line);border-radius:0!important;padding:6px 2px}.ezl small{display:block;font-size:14px;font-weight:400;color:var(--sub)}
+/* ---- かんたん画面(ui/easy.js) ---- 飾りは置かない。色は、押す物・叩くマス・今入れるマス(橙)と必殺(桃)だけに使う */
+body.easy .foot, body.easy .stats, body.easy #hsRow, body.easy #msg, body.easy #reset, body.easy #gearB, body.easy #board{display:none!important}
+body.easy .top{margin-bottom:6px} body.easy .top select{min-height:40px}
+.ebs{display:flex;justify-content:space-between;font-size:14px;color:var(--sub);padding:0 2px 4px}.ebs b{color:var(--ink);font-size:17px;font-variant-numeric:tabular-nums}
+.es{display:flex;flex-direction:column;justify-content:center;min-height:112px;text-align:center;padding:2px 0 6px}
+.es small{font-size:15px;color:var(--sub);line-height:1.3}
+.es .en{font-size:calc(34px * var(--k));font-weight:800;line-height:1.3;white-space:nowrap}.es .en span{margin-left:10px;color:var(--accent)}
+body.eznum .es .en{font-size:25px}
+.es .ew{font-size:16px;color:var(--sub);line-height:1.4;min-height:1.4em}.es .ew b{font-size:24px;color:var(--accent)}.es .ew u{text-decoration:none;color:var(--gold);margin-left:12px;font-weight:700}
+.ec{display:grid;gap:4px;margin-bottom:8px}
+.ec button{display:grid;grid-template-columns:34px 1fr auto;align-items:center;min-height:46px;padding:0 12px;text-align:left;background:var(--card);border:2px solid transparent;border-radius:8px;box-shadow:none}
+.ec button:not([data-c]){cursor:default}
+.ec small{font-size:18px;color:var(--sub)}.ec b{font-size:calc(28px * var(--k));font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.ec span{font-size:14px;font-weight:600;color:var(--sub);font-variant-numeric:tabular-nums}.ec em{display:inline-block;min-width:74px;text-align:right;font-style:normal;font-size:15px;color:var(--ink)}
+.ec .hit,.ec .cur{border-color:var(--accent);background:#33200f}.ec .hit small,.ec .cur small{color:var(--accent)}
+.ec .off{opacity:.45}.ec .in b,.ec .in em{color:var(--good)}.ec .over b,.ec .over em{color:var(--amb)}
+.ec b i{display:inline-block;width:3px;height:.8em;background:var(--accent);margin-left:3px;animation:blink2 1s steps(2) infinite}@keyframes blink2{50%{opacity:0}}
+.ek{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.ek button,.ek>span{min-height:46px;padding:0;font-size:25px;background:var(--card2)}.ek button.s{font-size:15px;line-height:1.2;color:var(--sub);background:var(--sunk);font-variant-numeric:tabular-nums}
+#ez>.main{width:100%;min-height:60px;font-size:22px}
+.ey{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ey button{min-height:60px;font-size:20px;border:2px solid var(--accent)}
+.ebig{width:100%;min-height:50px;margin-top:8px;font-size:17px}
+.eh{display:block;width:100%;min-height:44px;margin-top:8px;padding:4px;border:1px solid var(--crit);border-radius:10px;background:transparent;color:var(--crit);font-size:15px;font-weight:700;text-align:center}
+.eh.on{background:#3a1a2e;color:var(--ink)}.eh.on small{margin-left:10px;font-size:14px;color:var(--sub)}
+.ex{display:flex;justify-content:space-between;margin-top:4px}.ebk{border:0;background:transparent;box-shadow:none;font-size:15px;color:var(--sub);padding:8px 4px}
+.em2{font-size:15px;color:var(--sub);text-align:center}
+body.easy .modal{align-items:flex-start}body.easy .sheet{border-radius:0 0 12px 12px}
+body.easy .sheet h2{font-size:18px;color:var(--ink)}
+.ezl{display:grid;gap:6px}.ezl button{font-size:17px;min-height:50px;text-align:left;box-shadow:none}.ezl small{display:block;font-size:14px;font-weight:400;color:var(--sub)}
 .ezo{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}.ezo.one{grid-template-columns:1fr}.ezo button{font-size:17px;min-height:50px;padding:4px}
-.ezf{margin:8px 0 12px}
-.ezh p{display:flex;gap:16px;align-items:center;font-size:16px;color:var(--sub);margin:0;padding:14px 0;border-top:1px solid var(--line);line-height:1.6}.ezh b{display:block;font:600 20px/1.5 var(--min);color:var(--ink);letter-spacing:.08em}
-.ezh i{flex:none;font:600 26px/1 var(--min);color:var(--brass)}
-#ezH .main{min-height:56px;font-size:19px;margin-top:6px}
-@media (max-height:720px){ .es .en{font-size:38px} .ek button,.ek>span{min-height:46px} }
+.ezf{margin:8px 0 12px}.ezf .ec{grid-auto-flow:column;grid-auto-columns:1fr}.ezf .ec button{display:flex;gap:8px;justify-content:center}.ezf .ec small{font-size:15px}.ezf .ec b{font-size:24px}
+.ezh p{display:flex;gap:14px;align-items:center;font-size:16px;color:var(--sub);margin:0;padding:10px 0;line-height:1.5}.ezh b{display:block;font-size:19px;color:var(--ink)}.ezh i{flex:none;font-style:normal;font-size:26px;font-weight:800;color:var(--accent)}
+#ezH .main{min-height:54px;font-size:19px}
+@media (max-height:720px){ .es{min-height:98px} .es .en{font-size:30px} .ec button{min-height:42px} .ek button,.ek>span{min-height:43px} }

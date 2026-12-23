@@ -48,18 +48,18 @@ function ezType(d){
 function ezCommit(crit){
   ezOld.push({ n: hist.length, ez }); if(ezOld.length > 30) ezOld.shift();
   const a = ez.a, w = ezBoard(), R = GM.easyInfer(G, s, a, w, crit), ret = onceAct(a);
-  snap(a.t.name); s.lastHit = null; ezLast = `${ez.order.slice().sort((x, y) => x - y).map(i => posName(i) + ' ' + w[i]).join(' / ')} を記録`;
+  snap(a.t.name); s.lastHit = null; ezLast = '';
   if(ret && R && R.j >= 0) try{ const pre = w.slice(); pre[R.j] = R.from; const L = retLog(); L.push({ at: new Date().toISOString(), item, pred: retCell(pre), pick: R.j, before: pre, after: w[R.j], temp: s.temp + a.t.dT, guess: true });
     localStorage.setItem(RETLOG, JSON.stringify(L.slice(-RETLOG_MAX))); }catch(e){}
   if(R) s.bel = R.bel;
-  GM.afterAct(G, s, a, null); s.v = w; s.ret = null; s.ezA = { id: a.t.id, tg: a.tg.join() }; s.ezN = (s.ezN | 0) + 1;
+  GM.afterAct(G, s, a, null); s.v = w; s.ret = null; s.ezA = { id: a.t.id, tg: a.tg.join() };
   ez = null; ezForce = null; ezBackd = ezPin = false; save(); recalc();
 }
 // 数字を入れない手(火力上げ・ひっさつ)の「やった!」。続けて打つ分は、まとめて進める
 function ezDone(a, n){
-  snap(a.t.name + (n > 1 ? `×${n}` : '')); s.lastHit = null; ezLast = `${a.t.name}${n > 1 ? ` ${n}回` : ''} 使用`; if(a.t.hs) ezLast = '必殺を発動。数値は変わりません';
+  snap(a.t.name + (n > 1 ? `×${n}` : '')); s.lastHit = null; ezLast = a.t.hs ? '必殺を発動。数値は変わりません' : '';
   for(let k = 0; k < n; k++) GM.afterAct(G, s, a, null);
-  s.ret = null; s.ezA = { id: a.t.id, tg: '' }; s.ezN = (s.ezN | 0) + n; ez = null; ezForce = null; ezBackd = ezPin = false; save(); recalc();
+  s.ret = null; s.ezA = { id: a.t.id, tg: '' }; ez = null; ezForce = null; ezBackd = ezPin = false; save(); recalc();
 }
 function ezBack(){          // もどる: 会心の質問 → あってる? → 1つ前のマス → 技の画面 → 1つ前の手
   if(ez && ez.ask){ ez.ask = false; render(); return; }
@@ -86,28 +86,23 @@ function ezCritMay(a){
   if(!a.t.area || isRand(a) || s.hs === 2) return false;
   return a.tg.some(j => { const { rs, cr } = GM.hitParams(G, s, a.t, j), o = GM.massOutcomes(G.cells[j], s.v[j], s.bel[j], rs, cr), n = new Set(o.filter(x => !x.crit).map(x => x.w)); return o.some(x => x.crit && x.w >= G.cells[j][0] && n.has(x.w)); });
 }
-function ezWhere(a){ return a.t.hs ? '必殺技の発動' : isRand(a) || !a.t.area ? '場所は問わない' : `<small>場所</small><b>${a.tg.map(i => posName(i)).join('・')}</b>${a.tg.length > 1 ? '<br><small>隣り合う2か所に当たる技</small>' : ''}${ezCritMay(a) ? '<br><u>「会心」が出るか見ておく</u>' : ''}`; }
-// 1つ前に入れた物(ちゃんと入ったか分かるように、次の画面の上に出す)
-let ezLast = '';
-// 今の数字とゴール(1マス1行)。技を使う画面の下に出す
-function ezBoardHtml(){
-  return G.active.map(i => {
-    const z = G.cells[i], w = s.v[i], st = w > z[1] ? ['over', `超過 ${w - z[1]}`] : w >= z[0] ? ['in', '到達'] : ['', `あと ${z[0] - w}`];
-    return `<div class="cell ez ${st[0]}" data-i="${i}" style="--p:${Math.min(100, w / z[0] * 100).toFixed(1)}%"><b class="ep">${posName(i)}</b><b class="v">${w}</b><span class="eg"><small>目標 ${z[0]}〜${z[1]}</small><em>${st[1]}</em></span></div>`;
-  }).join('');
+function ezWhere(a){ return a.t.hs ? '必殺技の発動' : isRand(a) || !a.t.area ? '場所は問わない' : `<b>${a.tg.map(i => posName(i)).join('・')}</b> に使う`; }
+let ezLast = '';         // 直前にしたこと(盤面を見ても分からない事だけ出す: 必殺・数値の修正)
+// 盤面: ゲームと同じ並びの3行。いつも同じ場所にあり、叩くマスが光り、数字もここに直接入る
+function ezRows(a, num){
+  const st = num ? ez.step : 1;
+  return `<div class="ec">${G.active.map(i => {
+    const z = G.cells[i], v = s.v[i], inp = st > 1 && ez.order.includes(i), cur = st === 2 && !ez.ask && ez.cur === i, done = inp && ez.w[i] !== undefined, w = done ? ez.w[i] : v;
+    const hit = st === 1 && !!a && a.t.area && !isRand(a) && a.tg.includes(i);
+    const cls = [cur ? 'cur' : '', done && !cur ? 'ok' : '', hit ? 'hit' : '', st > 1 && !inp ? 'off' : '', w > z[1] ? 'over' : w >= z[0] ? 'in' : ''].join(' ');
+    const val = cur ? (ez.err !== null ? ez.err : ez.buf) + '<i></i>' : inp && !done ? '' : w;
+    const sub = inp ? `前 ${v}` : w > z[1] ? `超過 ${w - z[1]}` : w >= z[0] ? '到達' : `あと ${z[0] - w}`;
+    return `<button type="button" ${inp ? `data-c="${i}"` : 'tabindex="-1"'} data-i="${i}" class="${cls}"><small>${posName(i)}</small><b>${val}</b><span>${z[0]}〜${z[1]}<em>${sub}</em></span></button>`;
+  }).join('')}</div>`;
 }
 function ezHsHtml(){ const h = s.hs | 0;
   return h === 2 ? '' : h ? '<div class="eh on"><b>必殺 温存中</b><small>使う時は、この画面で指示します</small></div>'
     : '<button type="button" class="eh" data-e="hs">ゲームに「ひっさつ」が出たら押す</button>'; }
-// 何手目か(漢数字)と、刀身の形の進み具合。数字の進みと集中力の減りの半分ずつ(数字だけだと、最後の何手かで動かない)
-function ezKan(n){ const K = '〇一二三四五六七八九'; return n < 10 ? K[n] : n < 100 ? (n >= 20 ? K[Math.floor(n / 10)] : '') + '十' + (n % 10 ? K[n % 10] : '') : String(n); }
-function ezBar(){
-  let a = 0, b = 0; for(const i of G.active){ b += G.cells[i][0]; a += Math.min(G.cells[i][0], s.v[i]); }
-  const p = Math.min(96, Math.round(50 * a / b + 50 * (1 - s.F / Math.max(1, G.focus)))), blade = 'M17 5 Q150 1 276 5 L299 14 Q150 9 17 13 Z';
-  return `<div class="epr"><b>第${ezKan((s.ezN | 0) + 1)}手</b><small>${p >= 92 ? '仕上げ間近' : p >= 62 ? '終盤' : p >= 35 ? '中盤' : '序盤'}</small></div>`
-    + `<svg class="ebl" viewBox="0 0 300 18" aria-hidden="true"><defs><linearGradient id="ezg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#8f959b"/><stop offset=".45" stop-color="#e9ecee"/><stop offset=".6" stop-color="#b9bfc4"/><stop offset="1" stop-color="#f7f8f8"/></linearGradient><clipPath id="ezc"><rect x="0" y="0" width="${(17 + 2.83 * p).toFixed(0)}" height="18"/></clipPath></defs>`
-    + `<rect x="0" y="6" width="11" height="6" rx="1" fill="#3b3128"/><rect x="12" y="1" width="3.5" height="16" rx="1" fill="#b8954f"/><path d="${blade}" fill="#2a2826"/><path d="${blade}" fill="url(#ezg)" clip-path="url(#ezc)"/></svg>`;
-}
 let ezScene = '';
 function renderEasy(){
   const e = $('ez'), on = easyOn() && !s.dead;
@@ -118,47 +113,37 @@ function renderEasy(){
   document.body.classList.toggle('eznum', num && ez.step > 1);
   const st = num ? ez.step : 1, k0 = num ? ez.order.indexOf(ez.cur) : 0;
   const nmQ = i => `「${posName(i)}」へ戻る`, edit = num && st === 2 && ez.order.every(i => ez.w[i] !== undefined);
-  const back = `<button type="button" class="ebk" data-e="undo">← ${num && ez.ask ? '戻る' : edit ? '修正をやめる' : st === 3 ? nmQ(ez.order[ez.order.length - 1]) : st === 2 ? (k0 > 0 ? nmQ(ez.order[k0 - 1]) : '技へ戻る') : '一手戻る'}</button>`, help = '<button type="button" class="ebk" data-e="help">困った時は</button>';
-  let h = '';
-  if(wait) h = '<div class="es wait"><b class="en">次の一手を計算中</b></div>';
-  else if(num && ez.ask) h = `<div class="eq2"><b>「会心」</b>は出ましたか</div><div class="ey"><button type="button" data-e="yes">出た</button><button type="button" data-e="no">出ていない</button></div><button type="button" class="ebig" data-e="dk">わからない(そのまま進む)</button><div class="ex">${back}${help}</div>`;
+  const q = !wait && qs[0] ? (qs[0].q2 !== undefined ? qs[0].q2 : qs[0].q) : null;
+  const main = (k, t, x) => `<button type="button" class="main" data-e="${k}"${x || ''}>${t}</button>`, sub = (k, t) => `<button type="button" class="ebig" data-e="${k}">${t}</button>`;
+  // 上から: 計器の行 → 見出し(何をするか)→ 盤面 → 押す物。どの画面でも並びと場所は同じ
+  let top = '', name = '', note = '', body = '', hs = '';
+  if(wait) name = '計算中';
+  else if(num && ez.ask){ top = '確認'; name = '「会心」は出ましたか'; body = `<div class="ey"><button type="button" data-e="yes">出た</button><button type="button" data-e="no">出ていない</button></div>` + sub('dk', 'わからない(そのまま進む)'); }
   else if(num && ez.step === 3){
-    // ③ これで あってる?(違う数字だけ押して直す)
     const dn = ez.order.filter(i => ez.w[i] < s.v[i]);
-    h = `<div class="eq2">ゲームの数値と<b>同じ</b>ですか</div><div class="ec big">${ez.order.slice().sort((x, y) => x - y).map(i => `<button type="button" data-c="${i}" class="ok"><small>${posName(i)}</small><b>${ez.w[i]}</b></button>`).join('')}</div>`
-      + `<div class="em2">違う数値は、押して修正${dn.length ? `<br><b>「${dn.map(i => posName(i)).join('・')}」は減っていて問題ありません</b>` : ''}</div><button type="button" class="main" data-e="okall">同じ</button>`
-      + ezHsHtml() + `<div class="ex">${back}${help}</div>`;
+    top = '確認'; name = 'ゲームと同じですか'; note = dn.length ? `「${dn.map(i => posName(i)).join('・')}」は減っていて問題ありません` : '違う数値は、押して修正'; body = main('okall', '同じ'); hs = ezHsHtml();
   } else if(num && ez.step === 2){
-    // ② 数字を うつす(1マスずつ)
     const j = ez.cur;
-    if(ez.err !== null) h = `<div class="eq2">「${posName(j)}」は <b class="d">${ez.err}</b> で正しいですか</div><div class="ee">想定にない数値です。<br>ゲームの表示をもう一度確認してください。</div><button type="button" class="main" data-e="back">入力し直す</button><button type="button" class="ebig" data-e="force">確認した。${ez.err} で正しい</button>`;
+    if(ez.err !== null){ top = '確認'; name = `${ez.err} で正しいですか`; note = '想定にない数値です。ゲームをもう一度確認'; body = main('back', '入力し直す') + sub('force', `確認した。${ez.err} で正しい`); }
     else {
-      const all3 = onceAct(ez.a) && ez.a.t.area && ez.order.length > ez.a.tg.length;
-      h = `<div class="eq2">${ez.buf ? `<b>「${posName(j)}」</b>${ez.buf} … ${ezRest()}` : ez.order.length === 1 ? `今回は<b>「${posName(j)}」</b>の数値のみ` : `ゲームの<b>「${posName(j)}」</b>の数値`}</div>`
-        + `<div class="ec">${ez.order.slice().sort((x, y) => x - y).map(i => `<button type="button" data-c="${i}" class="${i === j ? 'cur' : ez.w[i] !== undefined ? 'ok' : ''}"><small>${posName(i)}</small><b>${i === j ? ez.buf + '<i></i>' : ez.w[i] !== undefined ? ez.w[i] : ''}</b></button>`).join('')}</div>`
-        + `<div class="ek">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => `<button type="button" data-d="${d}">${d}</button>`).join('')}<button type="button" class="s" data-e="back">1字消す</button><button type="button" data-d="0">0</button><button type="button" class="s" data-e="same">前と同じ<br>${s.v[j]}</button></div>`
-        + (all3 ? '<div class="em2">ほかの数値も、減っている場合があります</div>' : '') + ezHsHtml();
+      top = `${ez.a.t.name}の後`; name = `「${posName(j)}」の数値を入力`;
+      note = ez.buf ? ezRest() : onceAct(ez.a) && ez.order.length > ez.a.tg.length ? 'ほかの数値も、減っている場合があります' : 'ゲームに出ている数値';
+      body = `<div class="ek">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => `<button type="button" data-d="${d}">${d}</button>`).join('')}<button type="button" class="s" data-e="back">1字消す</button><button type="button" data-d="0">0</button><button type="button" class="s" data-e="same">前と同じ<br>${s.v[j]}</button></div>`; hs = ezHsHtml();
     }
-    h += `<div class="ex">${back}${help}</div>`;
-  } else {
-    // ① 技を つかう
-    const n = a && !a.t.area && !a.t.hs && (!ezForce || ezPin) && !onceAct(a) ? Math.max(1, ezChain(a)) : 1;
-    const pa = s.ezA, same = a && pa && pa.id === a.t.id ? (pa.tg === a.tg.join() ? 2 : 1) : 0;
-    if(a) h += ezBar();
-    if(ezLast && !ezEnd) h += `<div class="eok"><span>${ezLast}</span>${ezOld.length && ezOld[ezOld.length - 1].n === hist.length - 1 ? '<button type="button" data-e="undo">修正</button>' : ''}</div>`;
-    if(a) h += `<div class="es"><small>${ezLast ? (same === 2 ? 'もう一度、同じ技' : same === 1 ? '同じ技で、<b>場所が変わる</b>' : 'ゲームで次の技を使う') : ezBackd ? '一手戻りました' : 'ゲームで次の技を使う'}</small><b class="en">${a.t.name}${n > 1 ? `<span>${n}回</span>` : ''}</b><span class="ew">${ezWhere(a)}</span></div>`
-      + `<button type="button" class="main" data-e="${num ? 'next' : 'done'}" data-n="${n}">${a.t.name}を${n > 1 ? `${n}回` : ''}使った</button>` + (ezBackd ? '<div class="em2">ゲームで使用済みなら、もう使わずに「使った」を押す</div>' : '') + (a.t.hs ? '' : ezHsHtml());
-    else if(ezEnd) h += '<div class="es"><b class="en">鍛冶 完了</b><span class="ew">お疲れさまでした。</span></div><button type="button" class="ebig" data-e="new">次の一振りを打つ</button>';
-    else h += '<div class="es"><small>最後の一手。ゲームで選ぶ</small><b class="en">仕上げる</b></div><button type="button" class="main" data-e="end">仕上げた</button>';
-    h += `<div class="ex">${hist.length ? back : '<span></span>'}${help}</div>`;
-  }
+  } else if(a){
+    const n = !a.t.area && !a.t.hs && (!ezForce || ezPin) && !onceAct(a) ? Math.max(1, ezChain(a)) : 1, pa = s.ezA, same = pa && pa.id === a.t.id ? (pa.tg === a.tg.join() ? 2 : 1) : 0;
+    top = ezBackd ? '一手戻りました。使用済みなら、もう使わない' : ezLast || (same === 2 ? 'もう一度、同じ技' : same === 1 ? '同じ技で、場所が変わる' : 'ゲームで使う技');
+    name = a.t.name + (n > 1 ? `<span>${n}回</span>` : ''); note = ezWhere(a) + (ezCritMay(a) ? '<u>「会心」が出るか見ておく</u>' : '');
+    body = main(num ? 'next' : 'done', '使った', ` data-n="${n}"`); hs = a.t.hs ? '' : ezHsHtml();
+  } else if(ezEnd){ name = '完了'; note = 'お疲れさまでした'; body = sub('new', '次を打つ'); }
+  else { top = '最後に、ゲームで選ぶ'; name = '仕上げる'; body = main('end', '仕上げた'); }
+  const back = wait || (st === 1 && !hist.length && !ezEnd) ? '<span></span>' : `<button type="button" class="ebk" data-e="undo">← ${num && ez.ask ? '戻る' : edit ? '修正をやめる' : st === 3 ? nmQ(ez.order[ez.order.length - 1]) : st === 2 ? (k0 > 0 ? nmQ(ez.order[k0 - 1]) : '技へ戻る') : ezOld.length && ezOld[ezOld.length - 1].n === hist.length - 1 ? '直前の数値を修正' : '一手戻る'}</button>`;
+  const h = `<div class="ebs"><span>温度 <b>${s.temp}</b></span><span>集中力 <b>${s.F}</b></span><span>大成功 <b>${q === null ? '—' : pct(q)}</b></span></div>`
+    + `<div class="es"><small>${top}</small><b class="en">${name}</b><div class="ew">${note}</div></div>` + ezRows(a, num) + body + hs + `<div class="ex">${back}<button type="button" class="ebk" data-e="help">困った時は</button></div>`;
   e.innerHTML = h;
   // 画面が切り替わったら一番上から見せる(下を見たまま押すと、何を聞かれているか見えないので)
   const sc = wait ? ezScene : [st, num && ez.cur, num && ez.err !== null, num && ez.ask, hist.length, ezEnd].join(); if(sc !== ezScene){ ezScene = sc; window.scrollTo(0, 0); }
-  const q = !wait && qs[0] ? (qs[0].q2 !== undefined ? qs[0].q2 : qs[0].q) : null;
-  $('board').hidden = !wait && num && ez.step > 1;
-  $('board').className = 'board';
-  $('board').innerHTML = '<div class="ebt">現在の数値</div>' + ezBoardHtml() + `<div class="ebs"><span><small>温度</small><b>${s.temp}<em>℃</em></b></span><span><small>集中力</small><b>${s.F}</b></span><span><small>大成功の見込み</small><b>${q === null ? '—' : pct(q)}</b></span></div>`;
+  $('board').hidden = true;
 }
 // 火力上げ・冷やし込みを続けて何回か(戻りが来る温度の手前で止める)
 let ezCh = { key: '', n: 1 };
