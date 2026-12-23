@@ -13,7 +13,7 @@
 ## ファイル
 - `src/`: アプリ。直すのは src だけ。計算は `game.js` ゲームの決まり・`core.js` 伸びと誤差・`value.js` 読みとネット・`gpumax.js` GPU 最強・`pool.js` Worker と性能テストの局・`voice.js` 声・`wgsl/` GPU 最強の部品。
 - 画面は `app.html`(HTML の骨組みと `/*#include 名前*/` の行)・`app.css`(見た目)・`ui/*.js`。build.py が include の行をファイルの中身に置き換える。`ui/*.js` は**1つの関数の中へ上から順につながる**(変数は全部共有。並びは app.html の include の順):
-  `state` 設定と保存・局面 / `board` 盤面の描画 / `foot` 下の帯(推奨・詳細・まとめて)/ `pip` 小窓 / `opts` 声の設定値・計算の強さ・罰 / `voice` 声 / `calc` 計算の段取り(Worker・先読み・GPU・`recalc`・`finishCalc`)/ `input` 値の入力(`startAct`・`pickVal`・リールのシート・値ボタン)/ `commit` 戻りと確定(`askRet`・`commitReels`)/ `direct` じか入れ(下の帯の値ボタン・「会心が出た」・光ったマスのボタン・戻りの帯・戻すの名前・ほかの手を全部)/ `edit` 光ったマス・手直し / `cfg` 最初の集中力と使う技のシート・必殺・最初から / `testlog` テスト中の記録 / `settings` 設定のシート・戻す・商材 / `api` 起動と `window.__navi`。
+  `state` 設定と保存・局面 / `board` 盤面の描画 / `foot` 下の帯(推奨・詳細・まとめて)/ `pip` 小窓 / `opts` 声の設定値・計算の強さ・罰 / `voice` 声 / `calc` 計算の段取り(Worker・先読み・GPU・`recalc`・`finishCalc`)/ `input` 値の入力(`startAct`・`pickVal`・リールのシート・値ボタン)/ `commit` 戻りと確定(`askRet`・`commitReels`)/ `easy` かんたん画面(幽紋刀)/ `direct` じか入れ(下の帯の値ボタン・「会心が出た」・光ったマスのボタン・戻りの帯・戻すの名前・ほかの手を全部)/ `edit` 光ったマス・手直し / `cfg` 最初の集中力と使う技のシート・必殺・最初から / `testlog` テスト中の記録 / `settings` 設定のシート・戻す・商材 / `api` 起動と `window.__navi`。
 - 入力の流れ: 入れ方「ボタン」(既定)は、叩く手なら下の帯にじかに値ボタン(値を押す = `startAct` → `pickVal` → `commitReels`)。「リール」はシート。`pend` が入れ途中。**main にある id・`window.__navi` の項目・`startAct(a)` → `commitReels(vals)` の動きは変えない**(外のスクリプトが使う。使わない部品は隠して残す。`tests/t_rebuild.py` が main と比べる)。
 - `dist/`: `python3 build.py` が作る(読まない)。`train/w_*.json`: 重み(読まない)。
 - `train/`: 学習・成績の道具。`tests/`: 試験。
@@ -29,8 +29,8 @@
 
 ## 幽紋刀(`yumon`、2026-12-23)
 - 縦1列3マス・戻り・誤差合計2以下。読みは ふつう だけ(2手読みは下がる。`MAX_SKIP`)。重みは ver 4(必殺を知っている。`HS=1` で学ぶ)。`evalActsHS` の下ごしらえは使わない。
-- 値の入れ方(`easy`): ゲームに出ている数字だけ押す。戻りで減ったマスは `GAME.retInfer` が逆算。みだれ打ちは2回押し(`randBtns`)。外から `startAct` → `commitReels(値)` は今までどおり。
-- 学び直し: `HS=1 HID=64 OVERS=0.12 LEVEL=80 FOCUS=253 PRE=20000 node train/train.js yumon 60`。試験: `tests/t_yumon.py`・`tests/ret_infer.test.js`。
+- 画面(`ITEMS` の `easy`): `src/ui/easy.js` のかんたん画面。技を使う → 数字を写す → おなじ? の、1画面に1つだけ。数字からの逆算は `GAME.easyInfer`・`needCrit`(会心は、答えが変わる時だけ聞く)。言葉は専門用語なし。直す前に `docs/かんたん画面の課題.md` を読む。外から `startAct` → `commitReels(値)` と呼ぶと今までの帯が出る。
+- 学び直し: `HS=1 HID=64 OVERS=0.12 LEVEL=80 FOCUS=253 PRE=20000 node train/train.js yumon 60`。試験: `tests/t_yumon.py`・`tests/ret_infer.test.js`・`tests/easy_infer.test.js`。
 
 ## 試してだめだったこと(やり直さない。詳しくは docs/経緯.md)
 3手読み・読みを広げる・ロールアウト・MCTS / 隠れ層64・特徴量ver3・蒸留・GPU 学習室・続けて学ぶ(頭打ち) / 超4連打ちの決め打ち・開幕の火力上げ×4 /

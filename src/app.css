@@ -293,7 +293,7 @@ body.easy .foot, body.easy .stats, body.easy #hsRow, body.easy #msg, body.easy #
 #ez button{font-weight:800}
 .eok{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--good);font-size:15px;font-weight:800;margin-bottom:6px;min-height:36px;letter-spacing:-.02em}.eok button{flex:none;min-height:36px;padding:2px 12px;font-size:14px;color:var(--ink)}
 .es{display:flex;flex-direction:column;align-items:center;text-align:center}
-.es small{font-size:17px;font-weight:800;color:var(--ink)}
+.es small{font-size:17px;font-weight:800;color:var(--ink)}.es small b{color:var(--gold)}
 .es .en{font-size:calc(40px * var(--k));font-weight:800;color:var(--accent);line-height:1.25;white-space:nowrap}.es .en span{font-size:.7em;margin-left:8px}
 .es .ew{font-size:18px;font-weight:700;color:var(--sub);min-height:1.5em}.es .ew b{font-size:calc(36px * var(--k));color:var(--ink);line-height:1.15}.es .ew small{font-size:14px;color:var(--sub)}.es .ew u{text-decoration:none;display:inline-block;margin-top:4px;padding:2px 12px;border:2px solid var(--gold);border-radius:8px;color:var(--gold)}
 #ez>.main{width:100%;min-height:64px;font-size:22px;margin-top:8px}
