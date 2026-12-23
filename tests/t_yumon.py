@@ -77,6 +77,8 @@ with sync_playwright() as p:
         # 確認の画面で、ひっさつも一緒に報告する。戻すと報告も戻る
         chk(f'[{tag}] 確認で ひっさつを聞く', pg.is_visible('#ez [data-e=okhs]') and pg.evaluate(FIT) and pg.evaluate(SEEN)); pg.screenshot(path=f'{OUT}/yumon_{size}_okhs.png'); pg.click('#ez [data-e=okhs]'); idle(pg)
         chk(f'[{tag}] たまった・数値も入った', pg.evaluate('[__navi.s.hs, __navi.s.v[0], __navi.s.v[4]]') == [1, 121, 163]); pg.click('#ez [data-e=undo]'); idle(pg); chk(f'[{tag}] 戻すと報告も戻る', pg.evaluate('__navi.s.hs') == 0 and pg.is_visible('#ez [data-e=okhs]'))
+        # 決めた後でも、盤面の行を押せばその数値を直せる
+        pg.click('#ez [data-e=okall]'); idle(pg); pg.click('#ez .ec [data-i="0"]'); idle(pg); chk(f'[{tag}] 決めた後に行を押すと直せる', pg.evaluate(STEP) == 'num' and pg.evaluate(CUR) == 0); key(pg, 120, 100); pg.click('#ez [data-e=okall]'); idle(pg); chk(f'[{tag}] 直した数値が入る(行から)', pg.evaluate('__navi.s.v[0]') == 120)
         # 二度押しで確認を素通りしない
         pg.evaluate("__navi.mut(s => { s.temp = 1950; s.v = [100,null,90,null,100,null]; })"); idle(pg); pg.click('#ez .main'); key(pg, 100, 100); key(pg, 90, 90); pg.click('#ez [data-d="1"]'); pg.click('#ez [data-d="4"]'); pg.evaluate("window.__ezNoGuard = 0")
         r0 = pg.locator('#ez [data-d="3"]').bounding_box(); X, Y = r0['x'] + r0['width'] / 2, r0['y'] + r0['height'] / 2; pg.touchscreen.tap(X, Y); pg.wait_for_timeout(100); pg.touchscreen.tap(X, Y); pg.wait_for_timeout(600); pg.touchscreen.tap(X, Y); pg.wait_for_timeout(150)
