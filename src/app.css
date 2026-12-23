@@ -286,3 +286,53 @@ select{font:inherit;font-weight:700;padding:6px 10px;border:1px solid var(--line
 @media (max-height:720px){ .cell{padding:3px 6px 4px} .cell .lbl{position:absolute;top:3px;left:6px;right:6px;justify-content:space-between;min-height:0} .cell .v{line-height:1.05} .cell .bar{margin-top:2px} .board,.brow{gap:6px} .top{gap:6px;margin-bottom:6px} .top .stat,.hsslot .hsb{min-height:44px} .vbs button,.litb button{min-height:44px} .foot .vbs,.litb{margin-bottom:6px} .acts .main,.acts .undo,.acts .chain,.critsw{min-height:48px}
   .foot{padding-block:8px calc(8px + env(safe-area-inset-bottom,0px))} .rec{margin-bottom:4px;min-height:0;line-height:1.3} .rec .nm{font-size:calc(20px * var(--k))} .rec .tg{font-size:max(13px,calc(14px * var(--k)))} .rec .p b{font-size:17px} .dlab{margin-bottom:4px} }
 @media (max-width:380px){ .cell .v{font-size:calc(34px * var(--k))} .top .stat b{font-size:20px} .top select{font-size:14px} }
+
+/* ---- かんたん画面(ui/easy.js) ---- */
+body.easy .foot, body.easy .stats, body.easy #hsRow, body.easy #msg, body.easy #reset{display:none!important}
+#ez{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px}
+#ez button{font-weight:800}
+.eok{color:var(--good);font-size:16px;font-weight:800;margin-bottom:6px}
+.es{display:flex;flex-direction:column;align-items:center;text-align:center}
+.es small{font-size:17px;font-weight:800;color:var(--ink)}
+.es .en{font-size:calc(40px * var(--k));font-weight:800;color:var(--accent);line-height:1.25;white-space:nowrap}.es .en span{font-size:.7em;margin-left:8px}
+.es .ew{font-size:18px;font-weight:700;color:var(--sub);min-height:1.5em}.es .ew b{font-size:30px;color:var(--ink);line-height:1.1}
+#ez>.main{width:100%;min-height:64px;font-size:24px;margin-top:8px}
+.eh{display:block;width:100%;margin-top:10px;border:2px solid var(--crit);border-radius:10px;color:var(--crit);background:transparent;font-size:16px;letter-spacing:-.03em;padding:6px 4px;font-weight:800;min-height:48px;text-align:center}
+.eh.on{padding:6px;background:#4a1c3a;color:#fff}.eh.on b,.eh.on small{display:block}.eh.on small{font-size:14px}
+.ex{display:flex;justify-content:space-between;gap:8px;margin-top:10px}
+.ebk{font-size:15px;color:var(--sub);background:transparent}
+.eq2{font-size:18px;font-weight:800;text-align:center;margin:0 0 6px;line-height:1.3;white-space:nowrap}.eq2 b{font-size:28px;color:var(--accent)}
+.ec{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-bottom:8px}
+.ec button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 6px;background:var(--sunk);opacity:.6}
+.ec small{font-size:15px;color:var(--sub)}.ec b{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.ec .ok{opacity:1}.ec .ok b{color:var(--good)}
+.ec .cur{opacity:1;border:3px solid var(--accent);background:#3a1c06}
+.ec .cur b i{display:inline-block;width:3px;height:.8em;background:var(--accent);margin-left:3px;animation:blink2 1s steps(2) infinite}
+@keyframes blink2{50%{opacity:0}}
+.ek{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.ek button{min-height:48px;font-size:28px;padding:0;background:var(--card2)}
+.ek button.s{font-size:15px;line-height:1.25;background:var(--sunk)}
+.em2{margin-top:8px;font-size:15px;font-weight:700;color:var(--sub);text-align:center}.em2 b{color:var(--amb)}
+.ec.big button{flex-direction:column;gap:0;min-height:76px}.ec.big b{font-size:32px;line-height:1.1}.ec s{text-decoration:none;opacity:.45}
+.ebig{width:100%;min-height:52px;margin-top:10px;font-size:18px}
+body.easy .top::before{content:'作る物';align-self:center;font-size:13px;font-weight:700;color:var(--sub)}
+.ey{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.ey button{min-height:72px;font-size:24px;border:2px solid var(--accent)}
+.ee{background:#5a1414;border:2px solid var(--bad);border-radius:10px;padding:8px 10px;font-weight:800;font-size:16px;margin-bottom:8px}
+.ee button{display:block;width:100%;margin-top:6px}
+body.easy .board{gap:6px}
+.ebt{font-size:15px;font-weight:800;color:var(--sub)}
+.cell.ez{display:grid;grid-template-columns:40px 1fr auto;align-items:center;gap:8px;padding:2px 12px;min-height:50px;text-align:left;cursor:default}
+.cell.ez .ep{font-size:22px}
+.cell.ez .v{font-size:calc(32px * var(--k));text-align:center}
+.cell.ez .eg{display:flex;flex-direction:column;align-items:flex-end;line-height:1.3;color:var(--sub);font-weight:700}
+.cell.ez .eg small{font-size:13px} .cell.ez .eg em{font-style:normal;font-size:16px;color:var(--ink)}
+.cell.ez.in .eg em{color:var(--good)} .cell.ez.over{border-color:var(--line)} .cell.ez.over .v,.cell.ez.over .eg em{color:var(--amb)}
+.ebs{font-size:13px;font-weight:700;color:var(--sub);text-align:right}
+.ezl{display:grid;gap:8px}.ezl button{font-size:18px;font-weight:800;min-height:56px;text-align:left}.ezl small{display:block;font-size:14px;color:var(--sub)}
+.ezf{display:grid;gap:8px;margin-bottom:12px}.ezf label{display:flex;align-items:center;justify-content:space-between;font-size:18px;font-weight:800}
+.ezf input{width:130px;font:inherit;font-size:24px;text-align:center;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--sunk);color:var(--ink)}
+.ezh p{display:flex;gap:12px;align-items:center;font-size:18px;font-weight:700;margin:14px 0;line-height:1.5}.ezh b{color:var(--accent)}
+.ezh i{flex:none;width:34px;height:34px;border-radius:50%;background:var(--accent);color:#1a0d02;font:800 20px/34px system-ui,sans-serif;text-align:center}
+body.easy .modal{align-items:flex-start}body.easy .sheet{border-radius:0 0 16px 16px;border:1px solid var(--line);border-top:0}
+#ezH .main{min-height:60px;font-size:22px}
+@media (max-height:720px){ .ek button{min-height:48px} .es .en{font-size:34px} }

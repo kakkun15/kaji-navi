@@ -23,6 +23,7 @@
     <button class="gear" id="reset" aria-label="最初からやり直す">最初から</button><button class="gear" id="gearB" aria-label="設定を開く">設定</button>
   </div>
   <div class="hsrow" id="hsRow" hidden></div>
+  <div id="ez" hidden></div>
   <div class="board" id="board"></div>
   <div class="msg" id="msg"></div>
   <div class="tres" id="tres" hidden>
@@ -89,6 +90,34 @@
   <div class="row2"><button id="numCancel">やめる</button><button class="main" id="numOk">決める</button></div>
 </div></div>
 
+<div class="modal" id="ezM"><div class="sheet" onclick="event.stopPropagation()">
+  <h2>どうしたの?</h2>
+  <div class="ezl">
+    <button type="button" id="ezFix">数字が ゲームと ちがう<small>数字を 直せる</small></button>
+    <button type="button" id="ezOther">ちがう技を 使っちゃった<small>使った技を えらぶ</small></button>
+    <button type="button" id="ezHsx" hidden>ひっさつは たまってなかった<small>まちがえて 押した時</small></button>
+    <button type="button" id="ezHow">つかいかたが わからない<small>もう一度 説明を見る</small></button>
+    <button type="button" id="ezReset">さいしょから やりなおす<small>はじめの 画面に もどる</small></button>
+    <button type="button" id="ezClose">なんでもない(とじる)</button>
+  </div>
+</div></div>
+
+<div class="modal" id="ezF"><div class="sheet" onclick="event.stopPropagation()">
+  <h2>ゲームと 同じ数字に 直してね</h2>
+  <div class="ezf" id="ezFx"></div>
+  <div class="row2"><button id="ezFno">やめる</button><button class="main" id="ezFok">これで 直す</button></div>
+</div></div>
+
+<div class="modal" id="ezH"><div class="sheet" onclick="event.stopPropagation()">
+  <h2>つかいかた</h2>
+  <div class="ezh">
+    <p><i>1</i><span>このアプリが 技を 1つ 教えるよ。<br><b>ゲームで その技を 使ってね</b></span></p>
+    <p><i>2</i><span>ゲームの 数字が 変わるよ。<br><b>その数字を ここに うつしてね</b></span></p>
+    <p><i>3</i><span>また 1に もどるよ。<br><b>「仕上げる」が 出たら おしまい</b></span></p>
+  </div>
+  <div class="row2"><button class="main" id="ezHok">わかった</button></div>
+</div></div>
+
 <div class="modal" id="allM"><div class="sheet setsh" onclick="event.stopPropagation()">
   <div class="sethd"><h2>全部の手</h2><button id="allClose">閉じる</button></div>
   <div class="allg" id="allL"></div>
@@ -120,6 +149,7 @@
 /*#include ui/input.js*/
 /*#include ui/commit.js*/
 /*#include ui/direct.js*/
+/*#include ui/easy.js*/
 
 /*#include ui/edit.js*/
 

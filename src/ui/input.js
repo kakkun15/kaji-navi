@@ -52,7 +52,7 @@ let footScrolled = false;
 function fitFoot(){
   const f = document.querySelector('.foot'); if(!f) return;
   document.querySelector('main').style.paddingBottom = (f.offsetHeight + 16) + 'px'; document.documentElement.style.setProperty('--footH', f.offsetHeight + 'px');
-  const c = !isBtn() ? null : livePend() ? document.querySelector('#board .cell.cur, #board .cell.retc') : !$('dVals').hidden ? document.querySelector('#board .cell.cur, #board .cell.hit') : null;
+  const c = easyOn() || !isBtn() ? null : livePend() ? document.querySelector('#board .cell.cur, #board .cell.retc') : !$('dVals').hidden ? document.querySelector('#board .cell.cur, #board .cell.hit') : null;
   if(c){ const over = c.getBoundingClientRect().bottom + 6 - f.getBoundingClientRect().top; if(over > 0){ window.scrollBy(0, over); footScrolled = true; } }
   else if(footScrolled){ footScrolled = false; window.scrollTo(0, 0); }
 }

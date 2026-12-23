@@ -58,6 +58,7 @@ function nrHtml(a){
   return `<div class="nr">${n ? `次の戻り <b>${n.R}℃</b>・${n.j >= 0 ? posName(n.j) : '減るマス無し'}` : 'この後 戻りは無い'}</div>`;
 }
 function renderFoot(){
+  renderEasy(); if(easyOn() && !s.dead) return;
   const go = $('go'), msg = $('msg'), foot = document.querySelector('.foot');
   msg.className = 'msg'; msg.textContent = '';
   $('chainB').hidden = true;

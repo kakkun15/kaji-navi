@@ -109,6 +109,7 @@ function render(){
     }
     h += '</div>';
   }
+  $('board').hidden = false;
   $('board').innerHTML = h;
   // 叩くマスを強調して、ほかのマス(光ったマスも)を薄くする。必殺の効果中は盤面の縁に橙のモヤ(2026-11-03)
   $('board').classList.toggle('aim', tg.length > 0 && !picking && !s.dead);
