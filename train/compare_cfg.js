@@ -11,7 +11,7 @@ let net = null;
 if (wfile !== 'scripted') {
   const j = JSON.parse(fs.readFileSync(wfile));
   net = { sizes: j.sizes, L: j.L.map(l => ({ n: l.n, m: l.m, W: Float32Array.from(l.W), b: Float32Array.from(l.b) })) };
-  net.ver = j.sizes[0] === V.featLen(G, 1) ? 1 : j.sizes[0] === V.featLen(G, 3) ? 3 : 2;
+  net.ver = V.verOf(G, j.sizes[0]);
 }
 const st = { great: 0, over: 0, under: 0, errfail: 0 };
 const t0 = Date.now();

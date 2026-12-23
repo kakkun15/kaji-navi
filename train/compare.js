@@ -10,7 +10,7 @@ const j = JSON.parse(fs.readFileSync(wfile));
 const G = GAME.setup({ item, level: +(process.env.LEVEL || 75), hammer: 'hikari', star: 3, focus: +(process.env.FOCUS || 242) });
 if (process.env.RET) G.def.ret = process.env.RET;      // 戻りで減るマスの決まりを変えて試す(ratio / near)
 const net = { sizes: j.sizes, L: j.L.map(l => ({ n: l.n, m: l.m, W: Float32Array.from(l.W), b: Float32Array.from(l.b) })) };
-net.ver = j.sizes[0] === V.featLen(G, 1) ? 1 : j.sizes[0] === V.featLen(G, 3) ? 3 : 2;
+net.ver = V.verOf(G, j.sizes[0]);
 const st = { great: 0, over: 0, under: 0, errfail: 0 }; const res = [], kinds = [];
 const t0 = Date.now();
 for (let g = +(process.env.START || 0); g < +(process.env.START || 0) + N; g++) {

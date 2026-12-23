@@ -42,7 +42,7 @@ function seeded(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = M
 function loadNet(key){
   const j = (power === 'maxTest' && W[key + '_test']) || W[key]; if(!j) return null;
   const n = { sizes: j.sizes, L: j.L.map(l => ({ n: l.n, m: l.m, W: Float32Array.from(l.W), b: Float32Array.from(l.b) })) };
-  n.ver = j.sizes[0] === V.featLen(G, 1) ? 1 : j.sizes[0] === V.featLen(G, 3) ? 3 : 2;
+  n.ver = V.verOf(G, j.sizes[0]);
   return n;
 }
 function setItem(key, keepState){
