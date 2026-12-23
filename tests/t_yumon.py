@@ -58,8 +58,9 @@ with sync_playwright() as p:
         # 会心を聞く: ねらい打ちで上がゴールに入った時
         pg.evaluate("__navi.mut(s => { s.temp = 950; s.v = [488,null,304,null,408,null]; s.F = 40; s.bel = s.bel.map((b, i) => b && b.map((x, k) => i === 0 ? 1 / 9 : k === 4 ? 1 : 0)); })"); idle(pg)
         pg.click('#ez [data-e=help]'); pg.click('#ezOther'); pg.click('#ezOl [data-id=nerai]'); pg.locator('#ezOl button', has_text='上').click(); idle(pg)
-        nm = 'ちがう技: ねらい打ち'; chk(f'[{tag}] ちがう技を選ぶと すぐ数字の画面', pg.evaluate(STEP) == 'num'); put3(pg, {0: 502, 2: 304, 4: 408}); pg.click('#ez [data-e=okall]'); chk(f'[{tag}] 会心が出たか聞く({nm})', pg.evaluate(STEP) == 'ask' and pg.evaluate(FIT)); pg.screenshot(path=f'{OUT}/yumon_{size}_ask.png')
+        nm = 'ちがう技: ねらい打ち'; chk(f'[{tag}] ちがう技を選ぶと すぐ数字の画面', pg.evaluate(STEP) == 'num'); put3(pg, {0: 502, 2: 304, 4: 408}); chk(f'[{tag}] 会心が出たか聞く({nm})', pg.evaluate(STEP) == 'ask' and pg.evaluate(FIT)); pg.screenshot(path=f'{OUT}/yumon_{size}_ask.png')
         pg.click('#ez [data-e=yes]'); idle(pg); chk(f'[{tag}] 会心なら理想値が決まる', pg.evaluate('Math.max(...__navi.s.bel[0])') > 0.99 and pg.evaluate('__navi.s.v[0]') == 502)
+        pg.click('#ez .eok button'); idle(pg); chk(f'[{tag}] 1つだけの時も「なおす」で直せる', pg.evaluate(STEP) == 'ok' and '502' in pg.inner_text('#ez .ec')); pg.click('#ez [data-c="0"]'); key(pg, 503, 488); pg.click('#ez [data-e=okall]'); pg.click('#ez [data-e=dk]'); idle(pg); chk(f'[{tag}] 直した数字が入る', pg.evaluate('__navi.s.v[0]') == 503 and pg.evaluate(FIT))
         # まず出ない数字(会心が4回続いた時だけの 171)は「ほんとに?」と聞く。17 は止まらずに進む
         pg.evaluate("__navi.mut(s => { s.temp = 1950; s.v = [0,null,0,null,0,null]; s.F = 220; s.hs = 0; })"); idle(pg); pg.click('#ez .main'); key(pg, 17, 0); chk(f'[{tag}] 17 で次へ進む', pg.evaluate(CUR) == 2)
         pg.click('#ez [data-c="0"]'); key(pg, 17, 0); chk(f'[{tag}] 直す時も 17 で進む', pg.evaluate(CUR) == 2)
