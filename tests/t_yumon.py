@@ -20,7 +20,7 @@ def page(b, w, h, cfg, power='normal'):
     return ctx, pg, errs
 FIT = "() => [...document.querySelectorAll('#ez button, #ez .eq2, #ez .en, .cell.ez')].every(b => { const r = b.getBoundingClientRect(); return r.right <= innerWidth + 0.5 && r.left >= -0.5 && b.scrollWidth <= b.clientWidth + 1; })"
 SEEN = "() => { const r = document.querySelector('#ez').getBoundingClientRect(); return r.bottom <= innerHeight && r.top >= 0; }"
-STEP = "() => document.querySelector('#ez .ek') ? 'num' : document.querySelector('#ez [data-e=okall]') ? 'ok' : document.querySelector('#ez .ey') ? 'ask' : document.querySelector('#ez [data-e=end]') ? 'end' : 'use'"
+STEP = "() => document.querySelector('#ez .ek:not(.off)') ? 'num' : document.querySelector('#ez [data-e=okall]') ? 'ok' : document.querySelector('#ez .ey') ? 'ask' : document.querySelector('#ez [data-e=end]') ? 'end' : 'use'"
 CUR = "() => +document.querySelector('#ez .ec .cur').dataset.c"
 def key(pg, w, v0):                        # 1マス分を数字キーで打つ。押した回数
     if w == v0: pg.click('#ez [data-e=same]'); return 1
@@ -79,7 +79,8 @@ with sync_playwright() as p:
         chk(f'[{tag}] たまった・数値も入った', pg.evaluate('[__navi.s.hs, __navi.s.v[0], __navi.s.v[4]]') == [1, 121, 163]); pg.click('#ez [data-e=undo]'); idle(pg); chk(f'[{tag}] 戻すと報告も戻る', pg.evaluate('__navi.s.hs') == 0 and pg.is_visible('#ez [data-e=okhs]'))
         # 二度押しで確認を素通りしない
         pg.evaluate("__navi.mut(s => { s.temp = 1950; s.v = [100,null,90,null,100,null]; })"); idle(pg); pg.click('#ez .main'); key(pg, 100, 100); key(pg, 90, 90); pg.click('#ez [data-d="1"]'); pg.click('#ez [data-d="4"]'); pg.evaluate("window.__ezNoGuard = 0")
-        r0 = pg.locator('#ez [data-d="3"]').bounding_box(); X, Y = r0['x'] + r0['width'] / 2, r0['y'] + r0['height'] / 2; pg.touchscreen.tap(X, Y); pg.wait_for_timeout(100); pg.touchscreen.tap(X, Y); pg.wait_for_timeout(150)
+        r0 = pg.locator('#ez [data-d="3"]').bounding_box(); X, Y = r0['x'] + r0['width'] / 2, r0['y'] + r0['height'] / 2; pg.touchscreen.tap(X, Y); pg.wait_for_timeout(100); pg.touchscreen.tap(X, Y); pg.wait_for_timeout(600); pg.touchscreen.tap(X, Y); pg.wait_for_timeout(150)
+        kb = pg.evaluate("(() => { const k = document.querySelector('#ez .ek').getBoundingClientRect(), o = document.querySelector('#ez .eok2').getBoundingClientRect(); return o.top - k.bottom; })()"); chk(f'[{tag}] 確認のボタンは数字キーと重ならない {kb:.0f}', kb >= 4)
         chk(f'[{tag}] 二度押しで確認を素通りしない', pg.evaluate(STEP) == 'ok' and pg.evaluate('__navi.s.temp') == 1950); pg.wait_for_timeout(300); pg.click('#ez [data-e=okall]'); idle(pg); chk(f'[{tag}] 少し待てば押せる', pg.evaluate('__navi.s.temp') == 1900); pg.wait_for_timeout(450); pg.evaluate("window.__ezNoGuard = 1")
         # まず出ない数字(会心が4回続いた時だけの 171)は「ほんとに?」と聞く。17 は止まらずに進む
         pg.evaluate("__navi.mut(s => { s.temp = 1950; s.v = [0,null,0,null,0,null]; s.F = 220; s.hs = 0; })"); idle(pg); pg.click('#ez .main'); key(pg, 17, 0); chk(f'[{tag}] 17 で次へ進む', pg.evaluate(CUR) == 2)
