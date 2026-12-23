@@ -99,6 +99,15 @@ with sync_playwright() as p:
             if r != 'ok': break
         chk(f'[{power}] 最後まで打てる {n}手 {ends[-1]}', ends[-1] in ('stop', 'ok') and not errs)
         if power == 'normal': print('  終わり', pg.evaluate("JSON.stringify([__navi.s.v, __navi.s.F, __navi.s.temp])")); pg.screenshot(path=f'{OUT}/yumon_end.png')
+        # 必殺: たまったら ヘパイトスの炎 が候補に入り、使うと次の一打は必ず会心(理想値で止まる)
+        pg.evaluate("__navi.mut(s => { s.temp = 950; s.v = [480,null,280,null,404,null]; s.first = false; s.F = 45; s.hs = 1; s.bel = s.bel.map(b => b && b.map(() => 1 / b.length)); })"); idle(pg)
+        h = pg.evaluate("({ n: __navi.net.ver, has: __navi.qs.some(x => x.a && x.a.t.hs), q: (x => x.q2 !== undefined ? x.q2 : x.q)(__navi.qs[0]), top: __navi.qs[0].a && __navi.qs[0].a.t.id })")
+        chk(f'[{power}] 必殺が候補に入る・ネットが必殺を知っている {h}', h['n'] == 4 and h['has'] and h['q'] > 0.5)
+        pg.evaluate("__navi.startAct(__navi.qs.find(x => x.a && x.a.t.hs).a)"); idle(pg)
+        h = pg.evaluate("({ hs: __navi.s.hs, T: __navi.s.temp, top: __navi.qs[0].a && __navi.qs[0].a.t.id })"); chk(f'[{power}] 使うと効果中 {h}', h['hs'] == 2 and h['T'] == 900)
+        pg.screenshot(path=f'{OUT}/yumon_hs_{power}.png')
+        pg.evaluate("__navi.startAct(__navi.G.acts.find(a => a.t.id === 'jouge' && a.tg[0] === 0)); __navi.commitReels({0: 504, 2: 303})"); idle(pg)
+        chk(f'[{power}] 効果中に叩くと理想値が決まる', pg.evaluate("__navi.s.hs === 0 && Math.max(...__navi.s.bel[0]) === 1 && Math.max(...__navi.s.bel[2]) === 1") and not errs)
         # ほかの商材にはみだれ打ちが出ない
         pg.select_option('#item', 'orb'); pg.wait_for_function('window.__navi.item === "orb"'); chk(f'[{power}] オーブにみだれ打ちは出ない', not pg.evaluate("__navi.G.acts.some(a => a.t.id === 'midare')")); ctx.close()
     b.close()
