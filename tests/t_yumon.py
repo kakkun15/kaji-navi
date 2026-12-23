@@ -9,8 +9,8 @@ def chk(name, ok):
     print(('OK ' if ok else 'NG ') + name)
     if not ok: ng.append(name)
 def idle(pg):
-    pg.wait_for_function('window.__navi && !window.__navi.busy && (window.__navi.qs || window.__navi.s.dead || window.__navi.pend)', timeout=60000); pg.wait_for_timeout(60); pg.wait_for_function("!document.querySelector('#ez .main:disabled')")
-INIT = "if(!sessionStorage.getItem('x')){ sessionStorage.setItem('x','1'); localStorage.clear(); localStorage.setItem('kajiNaviCfgV2', '%s'); localStorage.setItem('kajiNaviPowerV1','%s'); localStorage.setItem('kajiNaviVoiceV1','0'); }"
+    pg.wait_for_function('window.__navi && !window.__navi.busy && (window.__navi.qs || window.__navi.s.dead || window.__navi.pend)', timeout=60000); pg.wait_for_timeout(60); None
+INIT = "window.__ezNoGuard = 1; if(!sessionStorage.getItem('x')){ sessionStorage.setItem('x','1'); localStorage.clear(); localStorage.setItem('kajiNaviCfgV2', '%s'); localStorage.setItem('kajiNaviPowerV1','%s'); localStorage.setItem('kajiNaviVoiceV1','0'); }"
 def page(b, w, h, cfg, power='normal'):
     ctx = b.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True, device_scale_factor=2)
     ctx.add_init_script(INIT % (json.dumps(cfg), power))
@@ -20,7 +20,7 @@ def page(b, w, h, cfg, power='normal'):
     return ctx, pg, errs
 FIT = "() => [...document.querySelectorAll('#ez button, #ez .eq2, #ez .en, .cell.ez')].every(b => { const r = b.getBoundingClientRect(); return r.right <= innerWidth + 0.5 && r.left >= -0.5 && b.scrollWidth <= b.clientWidth + 1; })"
 SEEN = "() => { const r = document.querySelector('#ez').getBoundingClientRect(); return r.bottom <= innerHeight && r.top >= 0; }"
-STEP = "() => document.querySelector('#ez .ek') ? 'num' : document.querySelector('#ez [data-e=okall]') ? 'ok' : document.querySelector('#ez .ey') ? 'ask' : document.querySelector('#ez [data-e=end]') ? 'end' : 'use'"
+STEP = "() => document.querySelector('#ez .ek:not(.off)') ? 'num' : document.querySelector('#ez [data-e=okall]') ? 'ok' : document.querySelector('#ez .ey') ? 'ask' : document.querySelector('#ez [data-e=end]') ? 'end' : 'use'"
 CUR = "() => +document.querySelector('#ez .ec .cur').dataset.c"
 def key(pg, w, v0):                        # 1マス分を数字キーで打つ。押した回数
     if w == v0: pg.click('#ez [data-e=same]'); return 1
@@ -50,7 +50,7 @@ with sync_playwright() as p:
         ROW = "document.querySelector('#ez .ec').getBoundingClientRect().top"; y0 = pg.evaluate(ROW)
         pg.click('#ez [data-e=next]'); y1 = pg.evaluate(ROW); chk(f'[{tag}] 盤面の場所が動かない {y0:.0f} → {y1:.0f}', abs(y0 - y1) < 1); chk(f'[{tag}] 温度・集中力は使った後の値', pg.inner_text('#ez .ebs').split()[1] == '1600' and pg.inner_text('#ez .ebs').split()[3] == '143'); chk(f'[{tag}] 数字の画面が収まる', pg.evaluate(STEP) == 'num' and pg.evaluate(SEEN) and pg.evaluate(FIT)); pg.screenshot(path=f'{OUT}/yumon_{size}_num.png')
         key(pg, 345, 312); chk(f'[{tag}] 打ち終わると次のマスへ', pg.evaluate(CUR) == 2)
-        pg.click('#ez [data-d="9"]'); pg.click('#ez [data-d="9"]'); pg.click('#ez [data-d="9"]'); chk(f'[{tag}] 出ないはずの数字は聞き直す', pg.is_visible('#ez [data-e=force]') and pg.evaluate(FIT)); pg.click('#ez [data-e=back]'); chk(f'[{tag}] 打ち直せる', pg.evaluate(STEP) == 'num' and pg.evaluate(CUR) == 2)
+        pg.click('#ez [data-d="9"]'); pg.click('#ez [data-d="9"]'); pg.click('#ez [data-d="9"]'); chk(f'[{tag}] 出ないはずの数字は聞き直す', pg.is_visible('#ez [data-e=force]') and pg.evaluate(FIT)); pg.click('#ez [data-e=retype]'); chk(f'[{tag}] 打ち直せる', pg.evaluate(STEP) == 'num' and pg.evaluate(CUR) == 2)
         pg.click('#ez [data-e=undo]'); chk(f'[{tag}] もどると1つ前のマス', pg.evaluate(CUR) == 0); key(pg, 331, 312)
         key(pg, 180, 180); key(pg, 262, 262); chk(f'[{tag}] おなじ? の画面', pg.evaluate(STEP) == 'ok' and pg.evaluate(SEEN) and pg.evaluate(FIT)); pg.screenshot(path=f'{OUT}/yumon_{size}_ok.png')
         pg.click('#ez [data-c="4"]'); key(pg, 290, 262)
@@ -60,7 +60,7 @@ with sync_playwright() as p:
         # 会心を聞く: ねらい打ちで上がゴールに入った時
         pg.evaluate("__navi.mut(s => { s.temp = 950; s.v = [488,null,304,null,408,null]; s.F = 40; s.bel = s.bel.map((b, i) => b && b.map((x, k) => i === 0 ? 1 / 9 : k === 4 ? 1 : 0)); })"); idle(pg)
         pg.click('#ez [data-e=help]'); pg.click('#ezOther'); pg.click('#ezOl [data-id=nerai]'); pg.locator('#ezOl button', has_text='上').click(); idle(pg)
-        nm = 'ちがう技: ねらい打ち'; chk(f'[{tag}] ちがう技を選ぶと すぐ数字の画面', pg.evaluate(STEP) == 'num'); put3(pg, {0: 502, 2: 304, 4: 408}); chk(f'[{tag}] 会心が出たか聞く({nm})', pg.evaluate(STEP) == 'ask' and pg.evaluate(FIT)); pg.screenshot(path=f'{OUT}/yumon_{size}_ask.png')
+        nm = 'ちがう技: ねらい打ち'; chk(f'[{tag}] ちがう技を選ぶと すぐ数字の画面', pg.evaluate(STEP) == 'num'); put3(pg, {0: 502, 2: 304, 4: 408}); pg.click('#ez [data-e=okall]'); chk(f'[{tag}] 会心が出たか聞く({nm})', pg.evaluate(STEP) == 'ask' and pg.evaluate(FIT)); pg.screenshot(path=f'{OUT}/yumon_{size}_ask.png')
         pg.click('#ez [data-e=yes]'); idle(pg); chk(f'[{tag}] 会心なら理想値が決まる', pg.evaluate('Math.max(...__navi.s.bel[0])') > 0.99 and pg.evaluate('__navi.s.v[0]') == 502)
         pg.click('#ez [data-e=undo]'); idle(pg); chk(f'[{tag}] 1つだけの時も「なおす」で直せる', pg.evaluate(STEP) == 'ok' and '502' in pg.inner_text('#ez .ec')); pg.click('#ez [data-c="0"]'); key(pg, 503, 488); pg.click('#ez [data-e=okall]'); pg.click('#ez [data-e=dk]'); idle(pg); chk(f'[{tag}] 直した数字が入る', pg.evaluate('__navi.s.v[0]') == 503 and pg.evaluate(FIT))
         # 打ちかけの数字は、ほかのマスを押しても消えない・同じ技が続く時の言葉
@@ -68,9 +68,22 @@ with sync_playwright() as p:
         chk(f'[{tag}] 打ちかけが残る', '12' in pg.inner_text('#ez .ec .cur')); pg.click('#ez [data-d="1"]'); key(pg, 163, 120); pg.click('#ez [data-e=okall]'); idle(pg)
         chk(f'[{tag}] 同じ技が続くと「もう1回」', 'みだれ打ち' not in pg.inner_text('#ez .en') or 'もう一度' in pg.inner_text('#ez .es small'))
         pg.evaluate("__navi.mut(s => { s.temp = 950; s.v = [488,null,290,null,404,null]; s.F = 45; s.hs = 0; })"); idle(pg); chk(f'[{tag}] 叩くマスが盤面で光る', pg.evaluate("[...document.querySelectorAll('#ez .ec .hit')].map(b => +b.dataset.i).join() === __navi.qs[0].a.tg.join()") and pg.evaluate(SEEN))
-        # 1つだけの数値の直後に、同じ場所をもう一度押しても「使った」にならない
-        pg.evaluate("__navi.mut(s => { s.temp = 1900; s.v = [488,null,290,null,300,null]; s.F = 60; s.hs = 0; })"); idle(pg); pg.click('#ez [data-e=help]'); pg.click('#ezOther'); pg.click('#ezOl [data-id=tataku]'); pg.locator('#ezOl button', has_text='下').click(); put3(pg, {4: 320})
-        pg.wait_for_function('!__navi.busy && __navi.qs'); d = pg.evaluate("(() => { const b = document.querySelector('#ez .main'); const x = b && b.disabled; if(b) b.click(); return [x, !!document.querySelector('#ez .ek')]; })()"); chk(f'[{tag}] 続けて押しても1手進まない {d}', d == [True, False]); idle(pg)
+        # 次へ: 打ちかけでも押せる・空なら押せない。1字消すは、次の行に進んだ後でも前の行の1字を消す
+        pg.evaluate("__navi.mut(s => { s.temp = 1950; s.v = [100,null,90,null,120,null]; s.F = 200; s.hs = 0; })"); idle(pg); pg.click('#ez .main')
+        chk(f'[{tag}] 次へ:中(空なら押せない)', '次へ:中' in pg.inner_text('#ez .fwd') and pg.locator('#ez .fwd:disabled').count() == 1 and pg.evaluate(FIT))
+        pg.click('#ez [data-d="1"]'); pg.click('#ez [data-d="2"]'); chk(f'[{tag}] あと1桁が数字の横に出る', 'あと1桁' in pg.inner_text('#ez .ec .cur') and pg.evaluate(FIT)); pg.click('#ez .fwd'); chk(f'[{tag}] 途中で次へを押すと聞き直す', pg.is_visible('#ez [data-e=force]')); pg.click('#ez [data-e=retype]')
+        key(pg, 121, 100); pg.click('#ez [data-e=back]'); chk(f'[{tag}] 1字消すで前の行に戻って1字消える', pg.evaluate(CUR) == 0 and '12' in pg.inner_text('#ez .ec .cur') and '121' not in pg.inner_text('#ez .ec .cur')); pg.click('#ez [data-d="1"]')
+        key(pg, 90, 90); key(pg, 163, 120)
+        # 確認の画面で、ひっさつも一緒に報告する。戻すと報告も戻る
+        chk(f'[{tag}] 確認で ひっさつを聞く', pg.is_visible('#ez [data-e=okhs]') and pg.evaluate(FIT) and pg.evaluate(SEEN)); pg.screenshot(path=f'{OUT}/yumon_{size}_okhs.png'); pg.click('#ez [data-e=okhs]'); idle(pg)
+        chk(f'[{tag}] たまった・数値も入った', pg.evaluate('[__navi.s.hs, __navi.s.v[0], __navi.s.v[4]]') == [1, 121, 163]); pg.click('#ez [data-e=undo]'); idle(pg); chk(f'[{tag}] 戻すと報告も戻る', pg.evaluate('__navi.s.hs') == 0 and pg.is_visible('#ez [data-e=okhs]'))
+        # 決めた後でも、盤面の行を押せばその数値を直せる
+        pg.click('#ez [data-e=okall]'); idle(pg); pg.click('#ez .ec [data-i="0"]'); idle(pg); chk(f'[{tag}] 決めた後に行を押すと直せる', pg.evaluate(STEP) == 'num' and pg.evaluate(CUR) == 0); key(pg, 120, 100); pg.click('#ez [data-e=okall]'); idle(pg); chk(f'[{tag}] 直した数値が入る(行から)', pg.evaluate('__navi.s.v[0]') == 120)
+        # 二度押しで確認を素通りしない
+        pg.evaluate("__navi.mut(s => { s.temp = 1950; s.v = [100,null,90,null,100,null]; })"); idle(pg); pg.click('#ez .main'); key(pg, 100, 100); key(pg, 90, 90); pg.click('#ez [data-d="1"]'); pg.click('#ez [data-d="4"]'); pg.evaluate("window.__ezNoGuard = 0")
+        r0 = pg.locator('#ez [data-d="3"]').bounding_box(); X, Y = r0['x'] + r0['width'] / 2, r0['y'] + r0['height'] / 2; pg.touchscreen.tap(X, Y); pg.wait_for_timeout(100); pg.touchscreen.tap(X, Y); pg.wait_for_timeout(600); pg.touchscreen.tap(X, Y); pg.wait_for_timeout(150)
+        kb = pg.evaluate("(() => { const k = document.querySelector('#ez .ek').getBoundingClientRect(), o = document.querySelector('#ez .eok2').getBoundingClientRect(); return o.top - k.bottom; })()"); chk(f'[{tag}] 確認のボタンは数字キーと重ならない {kb:.0f}', kb >= 4)
+        chk(f'[{tag}] 二度押しで確認を素通りしない', pg.evaluate(STEP) == 'ok' and pg.evaluate('__navi.s.temp') == 1950); pg.wait_for_timeout(300); pg.click('#ez [data-e=okall]'); idle(pg); chk(f'[{tag}] 少し待てば押せる', pg.evaluate('__navi.s.temp') == 1900); pg.wait_for_timeout(450); pg.evaluate("window.__ezNoGuard = 1")
         # まず出ない数字(会心が4回続いた時だけの 171)は「ほんとに?」と聞く。17 は止まらずに進む
         pg.evaluate("__navi.mut(s => { s.temp = 1950; s.v = [0,null,0,null,0,null]; s.F = 220; s.hs = 0; })"); idle(pg); pg.click('#ez .main'); key(pg, 17, 0); chk(f'[{tag}] 17 で次へ進む', pg.evaluate(CUR) == 2)
         pg.click('#ez [data-c="0"]'); key(pg, 17, 0); chk(f'[{tag}] 直す時も 17 で進む', pg.evaluate(CUR) == 2)
@@ -80,7 +93,7 @@ with sync_playwright() as p:
         pg.evaluate("__navi.mut(s => { s.temp = 1950; s.v = [100,null,90,null,120,null]; s.F = 200; s.hs = 0; })"); idle(pg); nm = pg.inner_text('#ez .en')
         pg.click('#ez [data-e=hs]'); idle(pg); chk(f'[{tag}] ひっさつを押しても技が変わらない', pg.inner_text('#ez .en') == nm and pg.evaluate('__navi.s.hs') == 1 and pg.evaluate(FIT))
         pg.evaluate("__navi.mut(s => { s.hs = 0; })"); pg.click('#ez [data-e=help]'); pg.click('#ezFix'); pg.click('#ezFok'); idle(pg)
-        pg.click('#ez .main'); put3(pg, {0: 121, 2: 90, 4: 163}); pg.click('#ez [data-e=hs]'); idle(pg); chk(f'[{tag}] 数字を入れた後に押しても数字が残る', pg.evaluate(STEP) == 'ok' and '121' in pg.inner_text('#ez .ec')); pg.click('#ez [data-e=okall]'); idle(pg)
+        pg.click('#ez .main'); put3(pg, {0: 121, 2: 90, 4: 163}); chk(f'[{tag}] 数字が残っている', pg.evaluate(STEP) == 'ok' and '121' in pg.inner_text('#ez .ec')); pg.click('#ez [data-e=okhs]'); idle(pg)
         chk(f'[{tag}] その後も たまったまま', pg.evaluate('[__navi.s.hs, __navi.s.v[0]]') == [1, 121])
         # ひっさつ・数字を直す
         pg.evaluate("__navi.mut(s => { s.temp = 1950; s.v = [100,null,90,null,120,null]; s.F = 200; s.hs = 0; })"); idle(pg); pg.click('#ez [data-e=hs]'); idle(pg); chk(f'[{tag}] ひっさつを押すと たまる', pg.evaluate('__navi.s.hs') == 1 and pg.is_visible('#ez .eh.on'))
