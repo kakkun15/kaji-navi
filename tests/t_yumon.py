@@ -26,6 +26,7 @@ def key(pg, w, v0):                        # 1マス分を数字キーで打つ�
     if w == v0: pg.click('#ez [data-e=same]'); return 1
     n = 0
     for d in str(w): pg.click(f'#ez [data-d="{d}"]'); n += 1
+    if pg.locator('#ez [data-e=force]').count() and f'ほんとに {w}' in pg.inner_text('#ez [data-e=force]'): pg.click('#ez [data-e=force]'); n += 1      # まず出ない数字は聞き直される
     return n
 def put3(pg, vals):                        # いま聞かれているマスから順に入れる
     n = 0
@@ -49,18 +50,21 @@ with sync_playwright() as p:
         key(pg, 345, 312); chk(f'[{tag}] 打ち終わると次のマスへ', pg.evaluate(CUR) == 2)
         pg.click('#ez [data-d="9"]'); pg.click('#ez [data-d="9"]'); pg.click('#ez [data-d="9"]'); chk(f'[{tag}] 出ないはずの数字は聞き直す', pg.is_visible('#ez [data-e=force]') and pg.evaluate(FIT)); pg.click('#ez [data-e=back]'); chk(f'[{tag}] 打ち直せる', pg.evaluate(STEP) == 'num' and pg.evaluate(CUR) == 2)
         pg.click('#ez [data-e=undo]'); chk(f'[{tag}] もどると1つ前のマス', pg.evaluate(CUR) == 0); key(pg, 331, 312)
-        if pg.is_visible('#ez [data-e=ok]'): pg.click('#ez [data-e=ok]')
         key(pg, 180, 180); key(pg, 262, 262); chk(f'[{tag}] おなじ? の画面', pg.evaluate(STEP) == 'ok' and pg.evaluate(SEEN) and pg.evaluate(FIT)); pg.screenshot(path=f'{OUT}/yumon_{size}_ok.png')
         pg.click('#ez [data-c="4"]'); key(pg, 290, 262)
-        if pg.is_visible('#ez [data-e=ok]'): pg.click('#ez [data-e=ok]')
         chk(f'[{tag}] 1つだけ直せる', pg.evaluate(STEP) == 'ok' and '290' in pg.inner_text('#ez .ec')); pg.click('#ez [data-e=okall]'); idle(pg)
         pg.click('#ez [data-e=undo]'); idle(pg); chk(f'[{tag}] 決めた後に もどると、入れた数字が残っている', pg.evaluate(STEP) == 'ok' and '331' in pg.inner_text('#ez .ec')); pg.click('#ez [data-e=okall]'); idle(pg)
         chk(f'[{tag}] 入った', pg.evaluate('[__navi.s.v[0], __navi.s.v[2], __navi.s.v[4], __navi.s.temp, __navi.s.F]') == [331, 180, 290, 1600, 143] and '331' in pg.inner_text('#ez .eok'))
         # 会心を聞く: ねらい打ちで上がゴールに入った時
         pg.evaluate("__navi.mut(s => { s.temp = 950; s.v = [488,null,304,null,408,null]; s.F = 40; s.bel = s.bel.map((b, i) => b && b.map((x, k) => i === 0 ? 1 / 9 : k === 4 ? 1 : 0)); })"); idle(pg)
-        pg.click('#ez [data-e=help]'); pg.click('#ezOther'); pg.locator('#allL button', has_text='ねらい打ち').filter(has_text='上').first.click(); idle(pg)
-        nm = pg.inner_text('#ez .en'); pg.click('#ez [data-e=next]'); put3(pg, {0: 502, 2: 304, 4: 408}); pg.click('#ez [data-e=okall]'); chk(f'[{tag}] 会心が出たか聞く({nm})', pg.evaluate(STEP) == 'ask' and pg.evaluate(FIT)); pg.screenshot(path=f'{OUT}/yumon_{size}_ask.png')
+        pg.click('#ez [data-e=help]'); pg.click('#ezOther'); pg.click('#ezOl [data-id=nerai]'); pg.locator('#ezOl button', has_text='上').click(); idle(pg)
+        nm = 'ちがう技: ねらい打ち'; chk(f'[{tag}] ちがう技を選ぶと すぐ数字の画面', pg.evaluate(STEP) == 'num'); put3(pg, {0: 502, 2: 304, 4: 408}); pg.click('#ez [data-e=okall]'); chk(f'[{tag}] 会心が出たか聞く({nm})', pg.evaluate(STEP) == 'ask' and pg.evaluate(FIT)); pg.screenshot(path=f'{OUT}/yumon_{size}_ask.png')
         pg.click('#ez [data-e=yes]'); idle(pg); chk(f'[{tag}] 会心なら理想値が決まる', pg.evaluate('Math.max(...__navi.s.bel[0])') > 0.99 and pg.evaluate('__navi.s.v[0]') == 502)
+        # まず出ない数字(会心が4回続いた時だけの 171)は「ほんとに?」と聞く。17 は止まらずに進む
+        pg.evaluate("__navi.mut(s => { s.temp = 1950; s.v = [0,null,0,null,0,null]; s.F = 220; s.hs = 0; })"); idle(pg); pg.click('#ez .main'); key(pg, 17, 0); chk(f'[{tag}] 17 で次へ進む', pg.evaluate(CUR) == 2)
+        pg.click('#ez [data-c="0"]'); key(pg, 17, 0); chk(f'[{tag}] 直す時も 17 で進む', pg.evaluate(CUR) == 2)
+        for d in '165': pg.click(f'#ez [data-d="{d}"]') if pg.locator(f'#ez [data-d="{d}"]').count() else None
+        chk(f'[{tag}] 出そうにない数字は聞く', pg.evaluate(STEP) != 'ok' ); pg.evaluate("__navi.mut(s => {})")
         # ひっさつを、技を使った後・数字の途中で押しても、案内の技と入れた数字が変わらない
         pg.evaluate("__navi.mut(s => { s.temp = 1950; s.v = [100,null,90,null,120,null]; s.F = 200; s.hs = 0; })"); idle(pg); nm = pg.inner_text('#ez .en')
         pg.click('#ez [data-e=hs]'); idle(pg); chk(f'[{tag}] ひっさつを押しても技が変わらない', pg.inner_text('#ez .en') == nm and pg.evaluate('__navi.s.hs') == 1 and pg.evaluate(FIT))
