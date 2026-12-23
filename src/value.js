@@ -10,7 +10,10 @@
   const PER_MASS = 16, GLOBAL = 15;
   // ver 1: 最初の版(マスごと12・全体14)。ver 2: 超えない確率・ぴったり止まる確率などを足した版
   // ver 3: 光ったマス(威力会心率上昇)向けに、次の200℃の倍数で光った時に仕上げられる見込みをマスごとに4つ足した版
-function featLen(G, ver) { return ver === 1 ? G.active.length * 12 + 14 : G.active.length * (PER_MASS + (ver >= 3 ? 4 : 0)) + GLOBAL; }
+  // ver 4: ver 2 の後ろに、必殺(たまった・効果中)の2つを足した版(幽紋刀)。ネットが必殺を知っているので、専用の読み(evalActsHS の下ごしらえ)を使わない
+function featLen(G, ver) { return ver === 4 ? featLen(G, 2) + 2 : ver === 1 ? G.active.length * 12 + 14 : G.active.length * (PER_MASS + (ver >= 3 ? 4 : 0)) + GLOBAL; }
+  // 重みの入力の数から版を決める
+  function verOf(G, n) { return n === featLen(G, 1) ? 1 : n === featLen(G, 3) ? 3 : n === featLen(G, 4) ? 4 : 2; }
   let CUM = new Float64Array(32);
   function features(G, s, out, ver) {
     ver = ver || 2;
@@ -19,7 +22,7 @@ function featLen(G, ver) { return ver === 1 ? G.active.length * 12 + 14 : G.acti
     const tScale = (1000 + Math.min(2000, s.temp)) / 2000;      // 威力の温度係数
     // ver 3 のねらい系の伸びと会心率はマスに関係ないので、マスのループの前に1回だけ求める
     let V3 = null;
-    if (ver >= 3) {
+    if (ver === 3) {
       const tNext = s.temp % 200 === 0 && !s.first ? s.temp : s.temp - (s.temp % 200);
       V3 = ['nerai', 'jakunerai'].map(id => {
         if (!(tNext > 0 && G.def && CORE.TECH[id] && G.level >= CORE.TECH[id].lv)) return null;
@@ -76,7 +79,7 @@ function featLen(G, ver) { return ver === 1 ? G.active.length * 12 + 14 : G.acti
       }
       // ver 3: 次の200℃の倍数(打つたびに50℃下がる)で、このマスが光った時に ねらい打ち・弱ねらい打ち で
       // ぴったり止まる確率と、会心でなくても超えない確率。光らない地金では、その温度の会心ターンの見込みとして使う
-      if (ver >= 3) {
+      if (ver === 3) {
         for (const x of V3) {
           let ex = 0, safe = 0;
           if (x) {
@@ -109,6 +112,7 @@ function featLen(G, ver) { return ver === 1 ? G.active.length * 12 + 14 : G.acti
     f[k++] = RET === -2 ? (s.lit !== null ? 1 : 0) : (RET >= 0 ? 1 : 0);
     if (ver >= 2) f[k++] = s.temp / 50 / 40;                     // あと何打で温度が尽きるか
     f[k++] = 1;
+    if (ver === 4) { f[k++] = s.hs === 1 ? 1 : 0; f[k++] = s.hs === 2 ? 1 : 0; }
     return f;
   }
 
@@ -201,6 +205,21 @@ function featLen(G, ver) { return ver === 1 ? G.active.length * 12 + 14 : G.acti
     return Math.max(sp, v);                    // やめることはいつでもできる
   }
 
+  // ---- みだれ打ち ----
+  // 当たり方の組(3マスなら15組)は全部数え、組ごとに opt.KR 回(既定2)だけ伸び・会心を引く。lo〜hi は組の番号の範囲(手分け用)
+  function randSum(G, s, a, opt, KR, fn, lo, hi) {
+    const L = GAME.randPats(G); let sum = 0, wsum = 0;
+    for (let k = lo || 0; k < Math.min(L.length, hi === undefined ? L.length : hi); k++) {
+      const { seq, p } = L[k]; wsum += p;
+      for (let r = 0; r < KR; r++) {
+        const s2 = GAME.cloneState(s);
+        GAME.randHits(G, s2, a, seq, opt.rnd, null);
+        if (!s2.dead) { GAME.afterAct(G, s2, a, null); sum += p / KR * fn(s2); }
+      }
+    }
+    return { sum, wsum, pen: 0 };
+  }
+
   // ---- 1手先読み --------------------------------------------------------
   // 手 a を打った後の見積もりの期待値。1マスの手は結果を全部数え、複数マスの手は K 通り引いて平均する。
   function actValue(net, G, s, a, opt) {
@@ -220,6 +239,7 @@ function featLen(G, ver) { return ver === 1 ? G.active.length * 12 + 14 : G.acti
       GAME.afterAct(G, s2, a, null);
       return evalAfter(s2);
     }
+    if (a.t.area === 'rand') return randSum(G, s, a, opt, opt.KR || 2, evalAfter).sum;
     // マスごとの結果の一覧
     const per = a.tg.map(j => {
       const { rs, cr } = GAME.hitParams(G, s, a.t, j);
@@ -308,6 +328,7 @@ function featLen(G, ver) { return ver === 1 ? G.active.length * 12 + 14 : G.acti
       tt.set(key, m);
       return m;
     };
+    if (a.t.area === 'rand') return randSum(G, s, a, opt, opt.KR2 || 2, x => best1(cutF(x, fm))).sum;
     let sum = 0, wsum = 0;
     if (!a.t.area) { const s2 = GAME.cloneState(s); GAME.afterAct(G, s2, a, null); sum = best1(cutF(s2, fm)); wsum = 1; }
     else if (a.tg.length === 1) {
@@ -345,6 +366,7 @@ function featLen(G, ver) { return ver === 1 ? G.active.length * 12 + 14 : G.acti
   // 返り値 { sum, wsum, pen }。手の値 = Σsum / Σwsum − pen(act2Value と同じ式。乱数の引き方だけ違う)
   function act2Parts(G, s, a, opt) {          // 枝の数
     if (!a.t.area) return 1;
+    if (a.t.area === 'rand') return GAME.randPats(G).length;
     if (a.tg.length === 1) { const j = a.tg[0], { rs, cr } = GAME.hitParams(G, s, a.t, j); return GAME.massOutcomes(G.cells[j], s.v[j], s.bel[j], rs, cr).length; }
     return opt.K2 || 8;
   }
@@ -359,6 +381,7 @@ function featLen(G, ver) { return ver === 1 ? G.active.length * 12 + 14 : G.acti
       let m = 0; for (const x of evalActs(net, G, s2, lopt)) if (x.q > m) m = x.q;
       if (tt.size > 200000) tt.clear(); tt.set(key, m); return m;
     };
+    if (a.t.area === 'rand') return randSum(G, s, a, opt, opt.KR2 || 2, x => best1(cutF(x, fm)), part.lo, part.hi);
     let sum = 0, wsum = 0;
     if (!a.t.area) { const s2 = GAME.cloneState(s); GAME.afterAct(G, s2, a, null); sum = best1(cutF(s2, fm)); wsum = 1; }
     else if (a.tg.length === 1) {
@@ -558,6 +581,8 @@ function featLen(G, ver) { return ver === 1 ? G.active.length * 12 + 14 : G.acti
 
   function evalActsHS(net, G, s, opt) {
     if (!s.hs) return evalActs(net, G, s, opt);
+    // 必殺を知っているネット(ver 4)は、ふつうの読みのまま比べる(同点なら叩く手を先に)
+    if (net.ver === 4) return evalActs(net, G, s, opt).sort((a, b) => (b.q - a.q) || ((b.a && b.a.t.area ? 1 : 0) - (a.a && a.a.t.area ? 1 : 0)));
     const leafHS = (n, g, s2, b) => s2.hs ? hsVal(n, g, s2, b, s2.hs === 2 ? 1 : 0, opt) : terminalOr(n, g, s2, b);
     // 同点なら叩く手を先に(火力上げで効果を持ち越しても同じ値になる時は、今叩く)
     const byQ = (a, b) => (b.q - a.q) || ((b.a && b.a.t.area ? 1 : 0) - (a.a && a.a.t.area ? 1 : 0));
@@ -615,7 +640,7 @@ function featLen(G, ver) { return ver === 1 ? G.active.length * 12 + 14 : G.acti
     return res;
   }
 
-  const VALUE = { cutF, trimIdle, act2Value, act2Part, act2Parts, stateKey, act3Value, evalActs3, hsVal, evalActsHS, PER_MASS, GLOBAL, featLen, features, makeNet, forward, sigmoid, valueOf, actValue, evalActs, evalActs2, terminalOr };
+  const VALUE = { cutF, trimIdle, act2Value, act2Part, act2Parts, stateKey, act3Value, evalActs3, hsVal, evalActsHS, PER_MASS, GLOBAL, featLen, verOf, features, makeNet, forward, sigmoid, valueOf, actValue, evalActs, evalActs2, terminalOr };
   if (isNode) module.exports = VALUE;
   else root.KajiValue = VALUE;
 })(typeof window !== 'undefined' ? window : globalThis);

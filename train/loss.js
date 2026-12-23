@@ -9,7 +9,7 @@ const [item, wfile, N = 1000, SEED = 960] = process.argv.slice(2).map((x, i) => 
 const j = JSON.parse(fs.readFileSync(wfile));
 const G = GAME.setup({ item, level: +(process.env.LEVEL || 80), hammer: 'hikari', star: 3, focus: +(process.env.FOCUS || 253) });
 const net = { sizes: j.sizes, L: j.L.map(l => ({ n: l.n, m: l.m, W: Float32Array.from(l.W), b: Float32Array.from(l.b) })) };
-net.ver = j.sizes[0] === V.featLen(G, 1) ? 1 : j.sizes[0] === V.featLen(G, 3) ? 3 : 2;
+net.ver = V.verOf(G, j.sizes[0]);
 const PEN = +(process.env.OVERPEN || 0.6);
 const AIM = new Set(['nerai', 'jakunerai', 'jgnerai']);
 const groups = {};

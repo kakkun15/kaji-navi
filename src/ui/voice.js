@@ -65,21 +65,21 @@ async function vSay(text){
 }
 // 読み上げの文(収録した文と同じ言い方)
 const YOMI = { tataku: 'たたく', jouge: 'じょうげうち', tekagen: 'てかげんうち', nibai: 'にばいうち', karyoku: 'かりょくあげ',
-  yonren: 'よんれんうち', sanbai: 'さんばいうち', nerai: 'ねらいうち', chouyon: 'ちょうよんれんうち', hiyashi: 'ひやしこみ',
+  yonren: 'よんれんうち', midare: 'みだれうち', sanbai: 'さんばいうち', nerai: 'ねらいうち', chouyon: 'ちょうよんれんうち', hiyashi: 'ひやしこみ',
   naname: 'ななめうち', neppuu: 'ねっぷうおろし', jgnerai: 'じょうげねらいうち', jakunerai: 'じゃくねらいうち', sayuu: 'さゆううち',
   hissatsu: 'ひっさつ' };
 function rowList(){ return [...new Set(G.active.map(j => Math.floor(j / 2)))].sort((a, b) => a - b); }
 function rowNm(r){ const rs = rowList(), k = rs.indexOf(r); return rs.length === 2 ? ['上', '下'][k] : rs.length === 3 ? ['上', '中', '下'][k] : rs.length === 1 ? '' : (k + 1) + '段目の'; }
 function voicePlace(a){
   const t = a.t, tg = a.tg;
-  if(!tg.length) return '';
-  if(tg.length === 1) return posName(tg[0]);
+  if(!tg.length || isRand(a)) return '';
+  if(tg.length === 1) return posName(tg[0], true);
   const rs = [...new Set(tg.map(i => Math.floor(i / 2)))], cs = [...new Set(tg.map(i => i % 2))], all = rowList();
   if(t.area === 'sq') return all.length > 2 ? rs.map(rowNm).join('と') + 'の段' : '';
   if(t.area === 'col') return (cs[0] === 0 ? '左' : '右') + 'の列' + (all.length > 2 ? '、' + rs.map(rowNm).join('と') : '');
   if(t.area === 'row') return (rowNm(rs[0]) || '') + 'の段';
   if(t.area === 'diag'){ const r = tg.find(i => i % 2 === 1), l = tg.find(i => i % 2 === 0); return posName(r) + 'と' + posName(l); }
-  return tg.map(posName).join('と');
+  return tg.map(i => posName(i, true)).join('と');
 }
 function moveText(a, n){ const p = voicePlace(a); return (YOMI[a.t.id] || a.t.name) + (p ? '、' + p : '') + (n > 1 ? `、${n}回` : ''); }
 // 推奨が出たら読み上げる。同じ局面・同じ手は繰り返さない。火力上げが続く時も1手ずつ読む(回数は言わない)

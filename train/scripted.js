@@ -11,9 +11,12 @@ function scripted(G, s, W) {
   let needSum = 0; for (const i of open) needSum += G.cells[i][0] - s.v[i];
   const heat0 = acts.find(a => a.t.id === 'karyoku');
   if (heat0 && s.temp + 300 <= 2200 && G.active.every(i => s.v[i] === 0) && needSum > (W.openNeed || 1000)) return heat0;
+  // みだれ打ち(使う商材だけ): どのマスもまだ遠いうちは、集中力のわりに一番伸びる
+  const mi = acts.find(a => a.t.area === 'rand');
+  if (mi && s.temp > 250 && G.active.every(j => G.cells[j][0] - s.v[j] > 60 * (1000 + Math.min(2000, s.temp)) / 2000)) return mi;
   let best = null, bestS = 0;
   for (const a of acts) {
-    if (!a.t.area) continue;
+    if (!a.t.area || a.t.area === 'rand') continue;
     if (a.tg.some(j => s.v[j] >= G.cells[j][0])) continue;   // ゾーンに入ったマスは叩かない
     let sc = 0;
     for (const j of a.tg) {

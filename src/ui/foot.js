@@ -11,6 +11,10 @@ function whyText(a){
       : t.dT > 0 ? '温度を上げて、叩いた時の伸びを大きくする' : '温度を下げて、伸びを小さくする(超えないように)';
     return `${T}℃にする → ${eff}`;
   }
+  if(isRand(a)){
+    const { rs } = GM.hitParams(G, s, t, a.tg[0]), nt = s.temp + t.dT;
+    return `どれかのマスに4回当たる(1回 +${Math.min(...rs)}〜${Math.max(...rs)}・合計 約${Math.round(4 * rs.reduce((x, y) => x + y, 0) / rs.length)})。集中力のわりに一番伸びる` + (isOrb() && nt > 0 && nt % 200 === 0 ? `。この後 ${nt}℃で戻り` : '');
+  }
   const per = a.tg.map(j => { const { rs, cr } = GM.hitParams(G, s, t, j); return { j, lo: Math.min(...rs), hi: Math.max(...rs), cr }; });
   const crTxt = x => `会心${Math.round(x.cr * 100)}%`, rn = retNote(a, per, per.length === 1 && !t.aim);
   if(per.length > 1){
@@ -90,7 +94,7 @@ function renderFoot(){
     msg.textContent = best.idleCut ? 'もう叩く所が無い。ここで仕上げる。' : 'ここで仕上げるのが一番。'; return;
   }
   const c = GM.costOf(G, s, best.a.t);
-  if(!lastCalc && power !== 'normal' && MAX_SKIP[item]) msg.textContent = 'この商材は最強にしても変わらない。ふつうの読みで出している。';
+  if(!lastCalc && power !== 'normal' && MAX_SKIP[item]) msg.textContent = 'この商材は最強にしても良くならない。ふつうの読みで出している。';
   if(s.hs === 2) msg.textContent = '必殺の効果中。次に叩いたマスは全部会心。';
   else if(s.hs === 1 && best.a.t.hs) msg.textContent = 'ここで必殺。集中力は減らない。';
   else if(s.hs === 1 && best.hsPick) msg.textContent = '必殺はまだ使わない。4マスを先に寄せる。';

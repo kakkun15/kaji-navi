@@ -1,18 +1,18 @@
 const C = KajiCore, GM = KajiGame, V = KajiValue, W = window.KAJI_WEIGHTS || {};
-const ITEM_ORDER = ['lamp', 'hidane', 'pot', 'hammer', 'pan', 'orb', 'jueki', 'ito', 'needle'];
+const ITEM_ORDER = ['lamp', 'hidane', 'pot', 'hammer', 'pan', 'orb', 'jueki', 'ito', 'yumon', 'needle'];
 const SEARCH = { lamp: { depth: 2, K: 6, N2: 3, K2: 4 } };       // ランプだけ軽い2手読み(1000局で +4pt)
 const $ = id => document.getElementById(id);
 const STORE = 'kajiNaviV1', CFG_STORE = 'kajiNaviCfgV1';
 // 条件は「開始の集中力」だけ。ハンマーは光の鍛冶ハンマー★3 で決め打ち。
 // 打てる技は集中力から決める: 253 以上(光★3 の Lv80)なら左右打ちまで、それより下は弱ねらい打ちまで
 const CFG_STORE2 = 'kajiNaviCfgV2';
-// off: 使わない(覚えていない)技の id。たたくは外せない。みだれ打ちは一覧に出さず、いつも外す
+// off: 使わない(覚えていない)技の id。たたくは外せない。みだれ打ちは使う商材(ITEMS の midare)の時だけ一覧に出す
 // input: 叩いた後の値の入れ方('btn' ボタン = 下の帯にじかに値ボタン・既定 / 'reel' シートのリール)。
 //   保存には、リールを選び直した人だけ input:'reel2' と書く。前の版の 'reel'・'btn'・無しは全部ボタンにする
 // size: 文字の大きさ('s' 小・'m' 中(既定)・'l' 大)。古い保存には無いので中にする
 let cfg = { focus: 245, off: null, input: 'btn', size: 'm' }, cfgSaved = false;
 const SIZE_K = { s: 0.9, m: 1, l: 1.25 };     // cfgSaved: 開始の集中力を一度でも決めたか(初めての人には最初に聞く)
-const TECH_LIST = C.TECHS.filter(t => t.id !== 'midare');
+const techList = key => C.TECHS.filter(t => t.id !== 'midare' || GM.ITEMS[key || item].midare);
 try{
   const j2 = JSON.parse(localStorage.getItem(CFG_STORE2) || 'null');
   if(j2 && j2.focus >= 1){ cfg.focus = j2.focus | 0; cfgSaved = true; if(Array.isArray(j2.off)) cfg.off = j2.off.filter(id => C.TECH[id] && id !== 'tataku'); if(j2.input === 'reel2') cfg.input = 'reel'; if(SIZE_K[j2.size]) cfg.size = j2.size; }
@@ -31,7 +31,7 @@ applySize();
 const isBtn = () => cfg.input !== 'reel';
 function mkG(key){ const off = offList();
   return GM.setup({ item: key, level: cfg.focus >= 253 ? 80 : 79, hammer: 'hikari', star: 3, focus: cfg.focus,
-    techs: TECH_LIST.filter(t => !off.includes(t.id)).map(t => t.id) }); }
+    techs: techList(key).filter(t => !off.includes(t.id)).map(t => t.id) }); }
 
 let item = 'lamp', G = null, net = null, s = null, hist = [];
 let qs = null, pend = null, busy = false, calcId = 0;
@@ -42,7 +42,7 @@ function seeded(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = M
 function loadNet(key){
   const j = (power === 'maxTest' && W[key + '_test']) || W[key]; if(!j) return null;
   const n = { sizes: j.sizes, L: j.L.map(l => ({ n: l.n, m: l.m, W: Float32Array.from(l.W), b: Float32Array.from(l.b) })) };
-  n.ver = j.sizes[0] === V.featLen(G, 1) ? 1 : j.sizes[0] === V.featLen(G, 3) ? 3 : 2;
+  n.ver = V.verOf(G, j.sizes[0]);
   return n;
 }
 function setItem(key, keepState){

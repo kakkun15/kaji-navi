@@ -1,7 +1,7 @@
 // ---- 自分の条件 ----
 let offDraft = [];
 function renderTechs(){
-  $('cfT').innerHTML = TECH_LIST.map(t => {
+  $('cfT').innerHTML = techList().map(t => {
     const off = offDraft.includes(t.id), fix = t.id === 'tataku';
     return `<button type="button" data-id="${t.id}" class="${off ? 'off' : ''}"${fix ? ' disabled' : ''} aria-pressed="${!off}">${t.name}<small>Lv${t.lv}</small></button>`;
   }).join('');

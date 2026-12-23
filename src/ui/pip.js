@@ -72,7 +72,7 @@ function hayamiHtml(){
 // 小窓の入力: 叩いた後の値・戻りの値を小窓だけで入れる(本画面の入れ方がリールでもボタンで入れる)。確定は本画面と同じ pickVal → commitReels。
 // 「会心が出た」スイッチも本画面と同じ物(direct.js の critSw)
 function pipInput(d){
-  const ret = !!pend.ret, tgs = pend.per.map(p => p.j).sort((a, b) => a - b);
+  const ret = !!pend.ret, tgs = ret ? pend.per.map(p => p.j) : pendOrder(pend);
   if(!ret && !tgs.includes(pend.cur)) pend.cur = tgs.find(i => !(pend.filled && pend.filled[i])) ?? tgs[0];
   const j = ret ? pend.per[0].j : pend.cur, p = pend.per.find(x => x.j === j);
   if(!p || !p.its) return '';
@@ -85,9 +85,9 @@ function pipInput(d){
       const f = !ret && pend.filled && pend.filled[i], q = pend.per.find(x => x.j === i);
       const v = ret ? s.v[i] : f ? q.its[pend.sel[i]].w : '?';
       return `<button class="chp${i === j ? ' cur' : ''}${f ? ' done' : ''}${ret && i === pend.retPred ? ' rc' : ''}" data-j="${i}">${posName(i)}<b>${v}</b></button>`; }).join('') + '</div>' : '';
-  const nv = p.its.length, cols = nv <= 15 ? 5 : nv <= 24 ? 6 : 7;
+  const nv = isKeys(pend) ? 1 : p.its.length, cols = nv <= 15 ? 5 : nv <= 24 ? 6 : 7;
   const mode = valMode(pend, p);
-  const vals = valBtns(p, 'pv', pend, mode).replace('<div class="pv">', `<div class="pv" style="grid-template-columns:repeat(${cols},1fr)">`);
+  const vals = (isKeys(pend) ? `<div class="pv">${randBtns(p, pend)}</div>` : valBtns(p, 'pv', pend, mode)).replace('<div class="pv">', `<div class="pv" style="grid-template-columns:repeat(${cols},1fr)">`);
   const ok = !ret && n > 1 ? `<button id="pOk"${tgs.every(i => pend.filled && pend.filled[i]) ? '' : ' disabled style="opacity:.45"'}>決定</button>` : '';
   const sw = mode ? `<button class="sw${mode === 'c' ? ' on' : ''}" id="pSw" role="switch" aria-checked="${mode === 'c'}" style="flex:none;width:auto">会心が出た</button>` : '';
   return `<div class="pin${ret ? ' ret' : ''}">${title}${ch}${vals}<div class="row"><button class="no" id="pCancel" style="flex:1">やめる</button>${sw}${ok ? ok.replace('<button id="pOk"', '<button id="pOk" style="flex:1;width:auto"') : ''}</div></div>`;
@@ -108,7 +108,8 @@ function renderPip(){
   d.body.classList.toggle('hsfx', (s.hs | 0) === 2);
   if(pend && pend.per && pend.per.length){
     d.body.innerHTML = pipInput(d) + hidden; wire();
-    d.querySelectorAll('.pv button').forEach(b => b.onclick = () => pickVal(pend.ret ? pend.per[0].j : pend.cur, +b.dataset.k));
+    if(isKeys(pend)) wireRand(d.querySelector('.pv'), pend, pend.cur);
+    else d.querySelectorAll('.pv button').forEach(b => b.onclick = () => pickVal(pend.ret ? pend.per[0].j : pend.cur, +b.dataset.k));
     d.querySelectorAll('.chp[data-j]').forEach(b => b.onclick = () => { const i = +b.dataset.j;
       if(pend.ret){ if(i !== pend.per[0].j){ setRetCell(i); renderRet(); } return; }
       setCur(i); });
@@ -145,8 +146,8 @@ function renderPip(){
   if(X){
     const p = X.per.find(x => x.j === X.cur), mode = valMode(X, p), nv = p.its.filter(x => mode === 'n' ? x.tag !== 'c' : mode === 'c' ? x.tag !== 'n' : true).length;
     wide = nv > 10 || X.per.length > 1;       // 値が多い時・何マスの技は早見をしまって、横いっぱいに並べる(420px に収める)
-    btn = (X.per.length > 1 ? `<div class="dl"><b>${posName(X.cur)}</b>叩いた後の値を押す</div>` : '')
-      + valBtns(p, 'pv', X, mode).replace('<div class="pv">', `<div class="pv" id="pDv" style="grid-template-columns:repeat(${wide ? 7 : 5},1fr)">`)
+    btn = (X.per.length > 1 ? `<div class="dl"><b>${posName(X.cur)}</b>${isKeys(X) ? '今、画面に出てる数字を押す' : '叩いた後の値を押す'}</div>` : '')
+      + (isKeys(X) ? `<div class="pv">${randBtns(p, X)}</div>` : valBtns(p, 'pv', X, mode)).replace('<div class="pv">', `<div class="pv" id="pDv" style="grid-template-columns:repeat(${wide && !isKeys(X) ? 7 : 5},1fr)">`)
       + (mode ? `<div class="row" style="justify-content:flex-end"><button class="sw${mode === 'c' ? ' on' : ''}" id="pSw" role="switch" aria-checked="${mode === 'c'}" style="width:auto">会心が出た</button></div>` : '');
   }
   else if(a && !picking && !busy && qs && !s.dead) btn = `<div class="row"><button id="pGo">打った</button>${!a.t.area && chainN > 1 ? `<button id="pChain">×${chainN}</button>` : ''}</div>`;
@@ -156,7 +157,8 @@ function renderPip(){
   wire();
   const go = d.getElementById('pGo'); if(go) go.onclick = () => startAct(a);
   if(X){
-    d.querySelectorAll('#pDv button').forEach(b => b.onclick = () => directPick(X, X.cur, +b.dataset.k));
+    if(isKeys(X)) wireRand(d.getElementById('pDv'), X, X.cur);
+    else d.querySelectorAll('#pDv button').forEach(b => b.onclick = () => directPick(X, X.cur, +b.dataset.k));
     const sw = d.getElementById('pSw'); if(sw) sw.onclick = () => { critSw = critOn(X.a, X.cur) ? null : critKey(X.a, X.cur); renderFoot(); };
   }
   d.getElementById('pHs').onclick = () => $('hsB').click();     // 本画面の「必殺」と同じ(なし → たまった → 効果中)

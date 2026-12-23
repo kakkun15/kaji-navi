@@ -9,9 +9,9 @@
 
   function seeded(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
     t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-  function toNet(j, featLen, G) {
+  function toNet(j, V, G) {
     const n = { sizes: j.sizes, L: j.L.map(l => ({ n: l.n, m: l.m, W: Float32Array.from(l.W), b: Float32Array.from(l.b) })) };
-    n.ver = j.sizes[0] === featLen(G, 1) ? 1 : j.sizes[0] === featLen(G, 3) ? 3 : 2;
+    n.ver = V.verOf(G, j.sizes[0]);
     return n;
   }
 
@@ -36,7 +36,7 @@
   }
   function chooseCpu(V, net, G, s, sp, opt) {
     if (sp.rule) return { a: root.KajiRule0.policy(G, s) };          // 許容誤差0の商材の仮の打ち方(rule0.js)
-    if (s.hs) return V.evalActsHS(net, G, s, opt)[0];
+    if (s.hs && net.ver !== 4) return V.evalActsHS(net, G, s, opt)[0];
     if (sp.depth === 3) { const qs = V.evalActs3(net, G, s, opt); return qs.reduce((a, b) => b.q2 > a.q2 ? b : a); }
     if (sp.depth === 2) { const qs = V.evalActs2(net, G, s, opt); return qs.reduce((a, b) => b.q2 > a.q2 ? b : a); }
     const qs = V.evalActs(net, G, s, opt); return qs.reduce((a, b) => b.q > a.q ? b : a);
@@ -52,7 +52,7 @@
       if (m.type === 'job') {
         const gk = JSON.stringify(m.cfg);
         const G = Gs[gk] || (Gs[gk] = GAME.setup(m.cfg));
-        const N = nets[m.cfg.item]; if (!N.n) N.n = toNet(N.j, V.featLen, G);
+        const N = nets[m.cfg.item]; if (!N.n) N.n = toNet(N.j, V, G);
         const acts = GAME.legalActs(G, m.s), out = [];
         const opt = Object.assign({}, m.opt, { rnd: seeded(m.opt.seed + 7919 * (m.idx[0] + 1)), buf: new Float32Array(V.featLen(G, N.n.ver)) });
         for (const i of m.idx) {
@@ -65,7 +65,7 @@
       if (m.type === 'part') {          // 最強の2段目の一部(1つの手の、枝の一部)
         const gk = JSON.stringify(m.cfg);
         const G = Gs[gk] || (Gs[gk] = GAME.setup(m.cfg));
-        const N = nets[m.cfg.item]; if (!N.n) N.n = toNet(N.j, V.featLen, G);
+        const N = nets[m.cfg.item]; if (!N.n) N.n = toNet(N.j, V, G);
         const acts = GAME.legalActs(G, m.s), out = [];
         for (const t of m.tasks) {
           const opt = Object.assign({}, m.opt, { rnd: seeded(m.opt.seed + 7919 * (t.i + 1) + 104729 * t.lo), buf: new Float32Array(V.featLen(G, N.n.ver)) });
@@ -76,7 +76,7 @@
       }
       if (m.type === 'game') {          // 性能テスト: 1局まるごと打つ(bench.html)
         const G = GAME.setup(m.cfg);
-        const N = nets[m.cfg.item]; if (N && !N.n) N.n = toNet(N.j, V.featLen, G);
+        const N = nets[m.cfg.item]; if (N && !N.n) N.n = toNet(N.j, V, G);
         const res = playGame(GAME, V, N ? N.n : null, G, m);
         self.postMessage({ id: m.id, res });
       }
@@ -167,7 +167,7 @@
     // 性能テストの1局を最強(GPU)で(メインのスレッドで打つ)。gpu は KajiGPUMax.create の結果、j は重み。
     // 局は Worker の game() と同じ(種が同じなら同じ理想値・乱数)。必殺がたまった後だけ CPU の読み(evalActsHS)。
     async gameGpu(m, gpu, j, opt) {
-      const GAME = root.KajiGame, V = root.KajiValue, G = GAME.setup(m.cfg), net = toNet(j, V.featLen, G);
+      const GAME = root.KajiGame, V = root.KajiValue, G = GAME.setup(m.cfg), net = toNet(j, V, G);
       const it = gameSteps(GAME, V, net, G, m); let st = it.next();
       while (!st.done) {
         const { s, sp, opt: o } = st.value; let best;

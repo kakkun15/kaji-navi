@@ -1,7 +1,8 @@
 // 局面の見積もり(value.js のネット)を自己対戦で学ばせる。Node 専用。
 // node train.js <商材> <回数> [自己対戦の局数] [ばらまく局面の数] [種] [前の重み]
 // 1回ごとに: 今のネットで1手先読みして打つ → 各局面の「一番良い手の値」を目標に学ぶ(価値反復)。
-// 環境変数 LEVEL・FOCUS(学ぶ条件。既定 75・242)、LR(学習率の倍率。既定1。続きから学ぶ時は小さくする)
+// 環境変数 OVERS(ばらまく局面で、ゾーンを超えたマスを混ぜる割合。戻りの地金用。既定0、幽紋刀は 0.12)、RET(戻りで減るマスの決まりを変えて試す: ratio / near)、
+// LEVEL・FOCUS(学ぶ条件。既定 75・242)、LR(学習率の倍率。既定1。続きから学ぶ時は小さくする)
 'use strict';
 const fs = require('fs');
 const GAME = require('../src/game.js'), V = require('../src/value.js');
@@ -12,9 +13,18 @@ const [item, ITERS = 30, GAMES = 400, SAMPLED = 3000, SEED = 1, INIT] = process.
 const CFG = { item, level: +(process.env.LEVEL || 75), hammer: 'hikari', star: 3, focus: +(process.env.FOCUS || 242) };
 const LR_MUL = +(process.env.LR || 1);
 const G = GAME.setup(CFG);
+if (process.env.RET) G.def.ret = process.env.RET;
+const OVERS = +(process.env.OVERS || 0);
 const rnd = seeded(SEED * 7919 + 1);
 let net = INIT ? load(INIT) : V.makeNet([V.featLen(G, +(process.env.FVER || 2)), +(process.env.HID || 64), +(process.env.HID || 64), 1], rnd);
-net.ver = net.sizes[0] === V.featLen(G, 1) ? 1 : net.sizes[0] === V.featLen(G, 3) ? 3 : 2;
+// HS=1: 必殺も学ぶ(ver 4)。ver 2 の重みを渡したら、必殺の入力2つを重み0で足して続ける
+const HS = process.env.HS === '1';
+if (HS && net.sizes[0] === V.featLen(G, 2)) {
+  const l = net.L[0], n2 = l.n + 2, W = new Float32Array(n2 * l.m);
+  for (let j = 0; j < l.m; j++) W.set(l.W.subarray(j * l.n, (j + 1) * l.n), j * n2);
+  net.L[0] = { n: n2, m: l.m, W, b: l.b }; net.sizes = [n2, ...net.sizes.slice(1)];
+}
+net.ver = V.verOf(G, net.sizes[0]);
 const D = V.featLen(G, net.ver);
 // 2つ目の出力(学習の足しだけ。推奨手には使わない・重みファイルにも入れない): 終局の誤差から作る「惜しさ」
 // 目標 = 誤差≦許容なら1、超えたら 2(1-sigmoid((誤差-許容)/2))。AUX は損失の割合(0 なら今まで通り)
@@ -44,8 +54,10 @@ function choose(qs, eps, r) {
 }
 
 // ---- 1局打つ(局面と目標を集める) ----
-function playGame(r, eps, collect, collectAux) {
+// hsMode: 'none' 必殺なし / 'mid' 叩くたび10%でたまる(1局1回)。学習の時は、たまった手の所で目標のつながりを切る(いつたまるかは運なので、当てにさせない)
+function playGame(r, eps, collect, hsMode) {
   const s = GAME.newState(G), ideal = randIdeal(r);
+  let charge = hsMode === 'mid'; if (HS && !hsMode) { const u = r(); if (u < 0.2) s.hs = 1; else charge = u < 0.7; }
   const opt = { K: 12, rnd: r, buf: new Float32Array(D) };
   const traj = [];
   for (let step = 0; step < 80; step++) {
@@ -55,6 +67,7 @@ function playGame(r, eps, collect, collectAux) {
     if (collect) traj.push({ f: V.features(G, s, null, net.ver), q: best.q, greedy: pick === best });
     if (!pick.a) break;                          // やめる
     GAME.play(G, s, pick.a, ideal, r);
+    if (charge && pick.a.t.area && r() < 0.1) { s.hs = 1; charge = false; if (collect) traj[traj.length - 1].greedy = false; }
   }
   const j = GAME.judge(G, s, ideal);
   if (collect) {
@@ -85,6 +98,7 @@ function sampleState(r) {
     if (x < 0.15 + 0.5 * u) s.v[i] = z[0] + Math.floor(r() * (z[1] - z[0] + 1));        // ゾーン内
     else if (x < 0.25 + 0.6 * u) s.v[i] = Math.max(0, z[0] - 1 - Math.floor(r() * 45));  // ゾーンの手前
     else s.v[i] = Math.max(0, Math.floor(z[0] * (r() * (0.3 + 0.7 * u))));
+    if (OVERS && r() < OVERS) s.v[i] = z[1] + 1 + Math.floor(r() * 25);
     // 会心の結果で見当がしぼられた局面も混ぜる
     if (r() < 0.25) {
       const I = z[0] + Math.floor(r() * (z[1] - z[0] + 1));
@@ -95,6 +109,7 @@ function sampleState(r) {
       if (w <= z[1]) { s.v[i] = w; s.bel[i] = GAME.critPosterior(z, before, w, s.bel[i], rs); }
     }
   }
+  if (HS) { const h = r(); s.hs = h < 0.25 ? 1 : h < 0.4 ? 2 : 0; }
   // 温度と集中力(進むほど下がりがち)
   s.temp = 50 * (1 + Math.floor(r() * (u < 0.3 ? 44 : 30)));
   s.F = Math.floor(G.focus * Math.min(1, Math.max(0, (1 - u) * 1.1 + (r() - 0.5) * 0.5)));
@@ -163,11 +178,11 @@ function trainOn(X, Y, epochs, lr, YA) {
 }
 
 // ---- 成績(先読みだけ・同じ種の局) ----
-function evaluate(n, seed) {
+function evaluate(n, seed, hsMode) {
   const st = { great: 0, over: 0, under: 0, errfail: 0 };
   for (let g = 0; g < n; g++) {
     const r = seeded(seed * 100003 + g);
-    const j = playGame(r, 0, null);
+    const j = playGame(r, 0, null, hsMode || 'none');
     if (j.great) st.great++; else if (j.over) st.over++; else if (!j.reached) st.under++; else st.errfail++;
   }
   for (const k in st) st[k] = +(st[k] / n).toFixed(3);
@@ -240,6 +255,7 @@ for (let it = 1; it <= ITERS; it++) {
   let ev = '';
   if (it % 3 === 0 || it === ITERS) {
     const e = evaluate(+(process.env.EVN || 400), 99); ev = JSON.stringify(e);
+    if (HS) { const h = evaluate(+(process.env.EVN || 400), 98, 'mid'); ev += ` 必殺あり ${h.great}`; e.great = +((e.great + h.great) / 2).toFixed(4); }      // 最良は、必殺なし・ありの平均で選ぶ
     if (e.great > bestGreat) { bestGreat = e.great; save(net, OUT.replace('.json', '_best.json')); ev += ' *best'; }
   }
   log(`it ${it} selfplay ${(gw / GAMES).toFixed(3)} n ${AY.length} loss ${loss.toFixed(4)} ${((Date.now() - t0) / 1000).toFixed(0)}s ${ev}`);

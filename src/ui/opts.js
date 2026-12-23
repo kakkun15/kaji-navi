@@ -17,7 +17,7 @@ function isTest(){ return power === 'maxTest' && !!W[item + '_test']; }
 const OVER_PEN = 1;
 // 商材ごとの罰。ひだねは 0.6: 1手読み・同じ局 2000局(種960・961)で 罰1 72.45% / 0.6 73.3%
 // (片方だけ大成功 8局 / 25局)。超えて失敗は 0.5% → 0.8% と少しだけ増える
-const OVER_PEN_MAP = { hidane: 0.6, pot: 0.6, orb: 0, jueki: 0.6, ito: 0.6 };   // 虹色のオーブは超えても戻りで戻せるので、超える罰は無し
+const OVER_PEN_MAP = { hidane: 0.6, pot: 0.6, orb: 0, yumon: 0, jueki: 0.6, ito: 0.6 };   // 虹色のオーブ・幽紋刀は超えても戻りで戻せるので、超える罰は無し
 function overPen(){ return OVER_PEN_MAP[item] ?? OVER_PEN; }
 // 集中力の余裕(value.js の focusMargin): 打った後の局面の集中力を F−m と少なめに見積もる(届かずで火種0個を減らす)。
 // ひだね: 1手読み・同じ局 4000局(種960〜963・Lv80・集中力253): m=10 で 大成功 80.30→80.20%(z −0.1)・届かず+超え 3.45→2.30%(z 3.3)。
@@ -31,7 +31,8 @@ function focusMargin(){ return power === 'normal' ? (FOCUS_MARGIN_MAP[item] ?? 0
 const OPEN_BOOK = { hidane: [1000, 1300, 1900] };
 // 最強を使わない商材。ランプは利用者の PC の性能テスト(300局・種700)で ふつう(軽い2手読み)69.3% / 最強 71.0%、
 // 片方だけ大成功 48局 / 53局(差なし)・超えて失敗 3局 / 10局。最強にしても上がらないので、ふつうの読みのまま
-const MAX_SKIP = { lamp: true };
+// 幽紋刀は2手読みにすると下がる(同じ400局・種980・Lv80: ふつう 56.3% → 2手読み 48.0%、z −2.49。2026-12-23)
+const MAX_SKIP = { lamp: true, yumon: true };
 const MAXOPT = { K: 12, Ki: 12, N2: 12, K2: 24, seed: 12345 };
 // 強(スマホ向け): 最強と同じ2手読みを、上位4手・2手目8通りに絞る(打ち切りの margin は使わない)。
 // ひだねの79局面(1スレッド)で最強と比べて: 2052ms → 664ms・推奨の一致 92.4%・1手あたりの損 0.046pt。
