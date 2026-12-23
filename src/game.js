@@ -35,6 +35,10 @@
     // (note.com/enptcan_dq・YouTube の数値で一致。倍半: futaba-aoi.blog。2026-11-21)
     ito:    { name: '超あまつゆのいと', trait: 'tataki', T: 7,
               cells: [[180, 190], [245, 251], [150, 156], [180, 190], [180, 190], [245, 251]] },
+    // 幽紋刀(片手剣): 縦1列3マス。上 500〜508・中 300〜308・下 405〜413、地金は戻り、誤差合計2以下(meluce.jp・KajiToolV2 PR#13 の説明で一致。2026-12-23)。
+    // midare: みだれ打ちも使う(3マスに合計1205入れるので、無いと集中力が足りない)。ret: 戻りで減るマスの決まり(retTarget)
+    yumon:  { name: '幽紋刀', trait: 'modori', T: 2, midare: true, ret: 'ratio',
+              cells: [[500, 508], null, [300, 308], null, [405, 413], null] },
     pot:    { name: 'あくまの錬金ツボ', trait: 'tataki', T: 7,
               cells: [[190, 200], [130, 136], [130, 136], [190, 200], [130, 138], [130, 138]] },
   };
@@ -70,9 +74,9 @@
     const item = ITEMS[cfg.item];
     const active = [];
     item.cells.forEach((z, i) => { if (z) active.push(i); });
-    const techs = (cfg.techs || CORE.TECHS.filter(t => t.lv <= cfg.level && t.id !== 'midare').map(t => t.id))
+    const techs = (cfg.techs || CORE.TECHS.filter(t => t.lv <= cfg.level && (t.id !== 'midare' || item.midare)).map(t => t.id))
       .map(id => CORE.TECH[id]);
-    const sets = areaSets(item);
+    const sets = areaSets(item); sets.rand = [active];     // みだれ打ち: 使うマスのどれに当たるか分からないので、全部のマスを1組にする
     // 打てる手の一覧(温度と集中力で毎回しぼる)
     const acts = [];
     for (const t of techs) {
@@ -116,14 +120,16 @@
   // 戻りで減るマス(無ければ -1)。超えたマスがあれば一番超えているマス、無ければゾーンに一番近い(届いていない差が一番小さい)マス。
   // 同じ差が並んだ時は番号の小さいマス(実機の決まりは不明)。値0のマス・ゾーン内のマスは減らない
   // (超えたマスが先: dqx-blog.com・tomahawkch.com・まさとるてぃあ、無ければ一番近いマス: dqx-blog.com・トワログ。2026-11-21 に比率から直した)
+  // 商材に ret:'ratio' があれば、届いていないマスどうしは進んだ割合(今の値÷ゾーンの上限)が一番高いマス(meluce.jp・dopr.net。マスの大きさがそろったオーブではほぼ同じ)
   const RET_MIN = 12, RET_MAX = 16, RET_MEAN = 14;
   function retTarget(G, s) {
     let over = -1, od = 0, near = -1, nd = Infinity;
+    const ratio = G.def && G.def.ret === 'ratio';
     for (const i of G.active) {
       const z = G.cells[i], v = s.v[i];
       if (v <= 0 || (v >= z[0] && v <= z[1])) continue;
       if (v > z[1]) { if (v - z[1] > od) { od = v - z[1]; over = i; } }
-      else if (z[0] - v < nd) { nd = z[0] - v; near = i; }
+      else { const d = ratio ? -v / z[1] : z[0] - v; if (d < nd) { nd = d; near = i; } }
     }
     return over >= 0 ? over : near;
   }
@@ -244,10 +250,58 @@
     }
   }
 
+  // みだれ打ち: 使うマスのどれかに4回当たる(同じマスに何回も当たることがある)。盤面 s をその場で進める。
+  // seq: 当たるマスの並び(無ければ引く)。ideal: 本当の理想値(無ければ見当から引く = 読みの中)
+  const RAND_HITS = 4;
+  function randHits(G, s, a, seq, rnd, ideal) {
+    const I = ideal || [], par = [];
+    for (let k = 0; k < RAND_HITS; k++) {
+      const j = seq ? seq[k] : G.active[Math.floor(rnd() * G.active.length)], z = G.cells[j], v = s.v[j];
+      if (I[j] === undefined) { const b = s.bel[j]; let u = rnd(), q = 0; for (; q < b.length - 1; q++) { u -= b[q]; if (u <= 0) break; } I[j] = z[0] + q; }
+      const { rs, cr } = par[j] || (par[j] = hitParams(G, s, a.t, j)), r = rs[Math.floor(rnd() * rs.length)];
+      if (rnd() < cr) { const w = I[j] > v ? Math.min(v + 2 * r, I[j]) : v; s.bel[j] = critPosterior(z, v, w, s.bel[j], rs); s.v[j] = w; }
+      else s.v[j] = v + r;
+      if (overDead(G, j, s.v[j])) s.dead = true;
+    }
+  }
+  // みだれ打ちの当たり方(順番は問わない)の一覧 [{ seq, p }]。3マスなら 3^4 = 81 通りが 15 組になる
+  const PATS = {};
+  function randPats(G) {
+    const n = G.active.length, id = G.active.join();
+    if (PATS[id]) return PATS[id];
+    const m = new Map(), N = Math.pow(n, RAND_HITS);
+    for (let c = 0; c < N; c++) {
+      const q = []; for (let k = 0, x = c; k < RAND_HITS; k++, x = Math.floor(x / n)) q.push(G.active[x % n]);
+      q.sort((x, y) => x - y);
+      const e = m.get(q.join()) || { seq: q, p: 0 }; e.p += 1 / N; m.set(q.join(), e);
+    }
+    return (PATS[id] = [...m.values()]);
+  }
+  // みだれ打ちの後にマス j がなりうる値の一覧(massOutcomes と同じ形)。何回当たったか・会心だったかは分からないものとして全部まぜる(画面で値を入れる用)
+  function randOutcomes(G, s, a, j) {
+    const z = G.cells[j], bel = s.bel[j], { rs, cr } = hitParams(G, s, a.t, j), n = G.active.length, out = new Map();
+    const C4 = [1, 4, 6, 4, 1];
+    for (let k = 0; k < bel.length; k++) {
+      if (!bel[k]) continue;
+      const I = z[0] + k; let cur = new Map([[s.v[j], 1]]);
+      for (let h = 0; h <= RAND_HITS; h++) {
+        const ph = C4[h] * Math.pow(1 / n, h) * Math.pow(1 - 1 / n, RAND_HITS - h);
+        for (const [w, p] of cur) { let o = out.get(w); if (!o) out.set(w, o = new Array(bel.length).fill(0)); o[k] += bel[k] * p * ph; }
+        const nx = new Map(), add = (w, p) => nx.set(w, (nx.get(w) || 0) + p);
+        for (const [v, p] of cur) for (const r of rs) {
+          if (cr < 1) add(v + r, p * (1 - cr) / rs.length);
+          if (cr > 0) add(I > v ? Math.min(v + 2 * r, I) : v, p * cr / rs.length);
+        }
+        cur = nx;
+      }
+    }
+    return [...out].map(([w, o]) => { const p = o.reduce((x, y) => x + y, 0); return { w, p, crit: false, bel: o.map(x => x / p) }; });
+  }
   // 本当の理想値 ideal を使って1手打つ(試合の進行・試験用)。結果の観察(会心か、伸び)も返す
   function play(G, s, a, ideal, rnd) {
     const obs = [];
-    if (a.t.area) {
+    if (a.t.area === 'rand') randHits(G, s, a, null, rnd, ideal);
+    else if (a.t.area) {
       for (const j of a.tg) {
         const z = G.cells[j], v = s.v[j];
         const { rs, cr } = hitParams(G, s, a.t, j);
@@ -330,7 +384,7 @@
     return { great: reached && err <= G.T, reached, over: s.dead, err };
   }
 
-  const GAME = { HS_ACT, overDead, retTarget, RET_MIN, RET_MAX, hasLegal, ITEMS, START_TEMP, TEMP_MAX, areaSets, setup, newState, cloneState, legalActs, costOf,
+  const GAME = { randHits, randPats, randOutcomes, HS_ACT, overDead, retTarget, RET_MIN, RET_MAX, hasLegal, ITEMS, START_TEMP, TEMP_MAX, areaSets, setup, newState, cloneState, legalActs, costOf,
                  hitParams, massOutcomes, afterAct, play, critPosterior, critBelief, massErrDist, stopProb, judge };
   if (typeof module !== 'undefined' && module.exports) module.exports = GAME;
   else root.KajiGame = GAME;

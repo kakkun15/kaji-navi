@@ -51,7 +51,7 @@ function commitReels(vals){
   const a = pend.a, ov = vals && vals.constructor === Object ? vals : null;
   // 叩く前の値・見当を残す(「会心が出た」で入れたマスは、ここから会心として絞る)
   s.lastHit = { name: a.t.name, cells: pend.per.map(p => ({ j: p.j, v0: s.v[p.j], bel0: s.bel[p.j].slice(), rs: GM.hitParams(G, s, a.t, p.j).rs })) };
-  const hsCrit = s.hs === 2;      // 必殺の後に叩いたマスは全部会心。会心かどうか見分けられなくても、会心として理想値を絞る
+  const hsCrit = s.hs === 2 && !isRand(a);      // 必殺の後に叩いたマスは全部会心。会心かどうか見分けられなくても、会心として理想値を絞る
   // 「会心が出た」をオンにして値を押したマス(pickVal が pend.crit に覚える)。外から値を渡されたマスは数えない
   const swCrit = hsCrit ? [] : pend.per.map(p => p.j).filter(j => pend.crit && pend.crit[j] && pend.filled && pend.filled[j] && !(ov && Number.isFinite(ov[j])));
   for(const p of pend.per){

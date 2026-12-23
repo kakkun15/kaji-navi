@@ -8,6 +8,7 @@ const { seeded } = require('./scripted.js');
 const [item, wfile, N = 500, SEED = 500, DEPTH = 1] = process.argv.slice(2).map((x, i) => i < 2 ? x : +x);
 const j = JSON.parse(fs.readFileSync(wfile));
 const G = GAME.setup({ item, level: +(process.env.LEVEL || 75), hammer: 'hikari', star: 3, focus: +(process.env.FOCUS || 242) });
+if (process.env.RET) G.def.ret = process.env.RET;      // 戻りで減るマスの決まりを変えて試す(ratio / near)
 const net = { sizes: j.sizes, L: j.L.map(l => ({ n: l.n, m: l.m, W: Float32Array.from(l.W), b: Float32Array.from(l.b) })) };
 net.ver = j.sizes[0] === V.featLen(G, 1) ? 1 : j.sizes[0] === V.featLen(G, 3) ? 3 : 2;
 const st = { great: 0, over: 0, under: 0, errfail: 0 }; const res = [], kinds = [];
@@ -29,5 +30,5 @@ for (let g = +(process.env.START || 0); g < +(process.env.START || 0) + N; g++) 
 }
 for (const k in st) st[k] = +(st[k] / N).toFixed(3);
 console.log(JSON.stringify({ item, wfile, N, SEED, DEPTH, ...st, sec: ((Date.now() - t0) / N / 1000).toFixed(2) }));
-fs.writeFileSync(`${__dirname}/res_${item}_${require('path').basename(wfile)}_${SEED}_${DEPTH}${process.env.OVERPEN ? '_p' + process.env.OVERPEN : ''}${process.env.START ? '_s' + process.env.START : ''}${process.env.FM ? '_fm' + process.env.FM : ''}.txt`, res.join(''));
+fs.writeFileSync(`${__dirname}/res_${process.env.TAG || ''}${item}_${require('path').basename(wfile)}_${SEED}_${DEPTH}${process.env.OVERPEN ? '_p' + process.env.OVERPEN : ''}${process.env.START ? '_s' + process.env.START : ''}${process.env.FM ? '_fm' + process.env.FM : ''}.txt`, res.join(''));
 if (process.env.KINDS) fs.writeFileSync(process.env.KINDS, kinds.join(''));   // 局ごとの結果の種類 g 大成功・e 誤差で失敗・u 届かず・o 超え

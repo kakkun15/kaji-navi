@@ -215,6 +215,8 @@ select{font:inherit;font-weight:700;padding:6px 10px;border:1px solid var(--line
 .foot.dmulti .rec .tg{display:none}
 .vbs.dense button{font-size:calc(17px * var(--k));letter-spacing:-.02em}
 .vbs button{min-height:48px;padding:0;font-size:calc(20px * var(--k));font-weight:800;font-variant-numeric:tabular-nums;background:var(--sunk)}
+/* みだれ打ちの2段の値ボタン(direct.js の randBtns)の「変わらず」「もっと上」「戻る」 */
+.vbs button.rb{font-size:calc(14px * var(--k));color:var(--sub)}
 /* 値のボタン: ゾーン内は緑・超える値は赤の取り消し線・一番出やすい値は橙の縁 */
 .vbs button.zn{background:#123a26;border-color:var(--good);color:#d9ffe9}
 .vbs button.best{border:2px solid var(--accent)}

@@ -11,6 +11,10 @@ function whyText(a){
       : t.dT > 0 ? '温度を上げて、叩いた時の伸びを大きくする' : '温度を下げて、伸びを小さくする(超えないように)';
     return `${T}℃にする → ${eff}`;
   }
+  if(isRand(a)){
+    const { rs } = GM.hitParams(G, s, t, a.tg[0]), nt = s.temp + t.dT;
+    return `どれかのマスに4回当たる(1回 +${Math.min(...rs)}〜${Math.max(...rs)}・合計 約${Math.round(4 * rs.reduce((x, y) => x + y, 0) / rs.length)})。集中力のわりに一番伸びる` + (isOrb() && nt > 0 && nt % 200 === 0 ? `。この後 ${nt}℃で戻り` : '');
+  }
   const per = a.tg.map(j => { const { rs, cr } = GM.hitParams(G, s, t, j); return { j, lo: Math.min(...rs), hi: Math.max(...rs), cr }; });
   const crTxt = x => `会心${Math.round(x.cr * 100)}%`, rn = retNote(a, per, per.length === 1 && !t.aim);
   if(per.length > 1){

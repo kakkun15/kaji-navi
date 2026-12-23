@@ -53,7 +53,7 @@ function renderHs(){ const h = s.hs | 0, b = $('hsB'); $('hsBt').textContent = H
 function renderCfg(){
   $('powTest').hidden = !W[item + '_test']; $('powGpu').hidden = !gpuOk(); renderTres();
   $('cfgB2v').textContent = cfg.focus;
-  const n = TECH_LIST.length, on = n - offList().length;
+  const L = techList(), n = L.length, on = L.filter(t => !offList().includes(t.id)).length;
   $('techBv').textContent = `${on}/${n}`; $('techB').classList.toggle('cut', on < n);
 }
 // ---- 戻り(虹色のオーブ): 次に戻りが来る温度と、減るマスの見込み ----
@@ -121,7 +121,8 @@ function posName(i){
   const row = rs.length === 2 ? ['上', '下'][k] : rs.length === 3 ? ['上', '中', '下'][k] : rs.length === 1 ? '' : (k + 1) + '段目';
   return (i % 2 === 0 ? '左' : '右') + row;
 }
-function tgName(a){ return a && a.tg.length ? a.tg.map(posName).join('・') : ''; }
+const isRand = a => !!a && a.t.area === 'rand';      // みだれ打ち(どのマスに当たるか分からない)
+function tgName(a){ return isRand(a) ? 'ランダム4回' : a && a.tg.length ? a.tg.map(posName).join('・') : ''; }
 function pct(x){ return (x * 100).toFixed(x > 0.995 || x < 0.005 ? 0 : 1) + '%'; }
 // 叩くマスの小さい図(盤面と同じ並び。叩くマスだけ塗る)
 function miniMap(tg){

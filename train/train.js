@@ -1,7 +1,8 @@
 // 局面の見積もり(value.js のネット)を自己対戦で学ばせる。Node 専用。
 // node train.js <商材> <回数> [自己対戦の局数] [ばらまく局面の数] [種] [前の重み]
 // 1回ごとに: 今のネットで1手先読みして打つ → 各局面の「一番良い手の値」を目標に学ぶ(価値反復)。
-// 環境変数 LEVEL・FOCUS(学ぶ条件。既定 75・242)、LR(学習率の倍率。既定1。続きから学ぶ時は小さくする)
+// 環境変数 OVERS(ばらまく局面で、ゾーンを超えたマスを混ぜる割合。戻りの地金用。既定0、幽紋刀は 0.12)、RET(戻りで減るマスの決まりを変えて試す: ratio / near)、
+// LEVEL・FOCUS(学ぶ条件。既定 75・242)、LR(学習率の倍率。既定1。続きから学ぶ時は小さくする)
 'use strict';
 const fs = require('fs');
 const GAME = require('../src/game.js'), V = require('../src/value.js');
@@ -12,6 +13,8 @@ const [item, ITERS = 30, GAMES = 400, SAMPLED = 3000, SEED = 1, INIT] = process.
 const CFG = { item, level: +(process.env.LEVEL || 75), hammer: 'hikari', star: 3, focus: +(process.env.FOCUS || 242) };
 const LR_MUL = +(process.env.LR || 1);
 const G = GAME.setup(CFG);
+if (process.env.RET) G.def.ret = process.env.RET;
+const OVERS = +(process.env.OVERS || 0);
 const rnd = seeded(SEED * 7919 + 1);
 let net = INIT ? load(INIT) : V.makeNet([V.featLen(G, +(process.env.FVER || 2)), +(process.env.HID || 64), +(process.env.HID || 64), 1], rnd);
 net.ver = net.sizes[0] === V.featLen(G, 1) ? 1 : net.sizes[0] === V.featLen(G, 3) ? 3 : 2;
@@ -85,6 +88,7 @@ function sampleState(r) {
     if (x < 0.15 + 0.5 * u) s.v[i] = z[0] + Math.floor(r() * (z[1] - z[0] + 1));        // ゾーン内
     else if (x < 0.25 + 0.6 * u) s.v[i] = Math.max(0, z[0] - 1 - Math.floor(r() * 45));  // ゾーンの手前
     else s.v[i] = Math.max(0, Math.floor(z[0] * (r() * (0.3 + 0.7 * u))));
+    if (OVERS && r() < OVERS) s.v[i] = z[1] + 1 + Math.floor(r() * 25);
     // 会心の結果で見当がしぼられた局面も混ぜる
     if (r() < 0.25) {
       const I = z[0] + Math.floor(r() * (z[1] - z[0] + 1));

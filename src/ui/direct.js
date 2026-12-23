@@ -17,6 +17,31 @@ function valMode(X, p){
   const n = p.its.some(x => x.tag !== 'c'), c = p.its.some(x => x.tag !== 'n');
   return n && c ? (critOn(X.a, p.j) ? 'c' : 'n') : '';
 }
+// ---- みだれ打ちの値: 何回当たったか分からず候補が多いので、2回押して入れる。① 十の位までのかたまり(「32_」)→ ② 値。当たっていなければ「変わらず」1回 ----
+// 会心が何回も重なった時だけ出る大きい値は「もっと上」の中。randSel: { key: 局面と手とマス, g: 押したかたまり, more }
+let randSel = null;
+function randGet(X, j){ return randSel && randSel.key === critKey(X.a, j) ? randSel : { g: null, more: false }; }
+function randBtns(p, X){
+  const S = randGet(X, p.j), v = s.v[p.j], done = X.filled && X.filled[p.j] ? p.its[X.sel[p.j]].w : null, z = G.cells[p.j];
+  const cls = w => w > z[1] ? 'ov my' : w >= z[0] ? 'zn' : '';
+  if(S.g !== null){
+    return p.its.map((x, k) => ({ w: x.w, k })).filter(o => o.w !== v && Math.floor(o.w / 10) === S.g)
+      .map(o => `<button type="button" class="${cls(o.w)}${done === o.w ? ' on' : ''}" data-k="${o.k}">${o.w}</button>`).join('') + '<button type="button" class="rb" data-g="back">← 戻る</button>';
+  }
+  const g = new Map(); for(const x of p.its) if(x.w !== v){ const d = Math.floor(x.w / 10); g.set(d, (g.get(d) || 0) + x.p); }
+  const all = [...g.keys()].sort((x, y) => x - y), main = all.filter(d => g.get(d) >= 0.003), L = S.more ? all : main, k0 = p.its.findIndex(x => x.w === v);
+  return (k0 >= 0 ? `<button type="button" class="rb${done === v ? ' on' : ''}" data-k="${k0}">変わらず</button>` : '')
+    + L.map(d => `<button type="button" class="${cls(d * 10 + 9)}${done !== null && done !== v && Math.floor(done / 10) === d ? ' on' : ''}" data-g="${d}">${d || ''}_</button>`).join('')
+    + (all.length > L.length ? '<button type="button" class="rb" data-g="more">もっと上</button>' : '');
+}
+function wireRand(el, X, j){
+  el.querySelectorAll('button').forEach(b => b.onclick = () => {
+    if(b.dataset.k !== undefined){ randSel = null; directPick(X, j, +b.dataset.k); return; }
+    const g = b.dataset.g, key = critKey(X.a, j);
+    randSel = g === 'back' ? null : g === 'more' ? { key, g: null, more: true } : { key, g: +g, more: false };
+    renderFoot(); renderPip();
+  });
+}
 // 値を押した。まだ打っていなければ、ここで startAct してから値を入れる
 function directPick(X, j, k){
   if(pend !== X){ const on = critOn(X.a, j); startAct(X.a); if(!pend) return; if(on) critSw = critKey(pend.a, j); }
@@ -40,9 +65,13 @@ function renderDirect(X){
   const lab = $('dLab'), dv = $('dVals'), sw = $('critSw'), live = X === pend;
   document.querySelector('.foot').classList.toggle('dmulti', multi);   // 何マスの時は叩くマスの名前の行をしまう(盤面と左の小さい図で分かる)
   lab.innerHTML = `<b>${posName(j)}</b>叩いた後の値を押す` + (multi ? `<span>${tgs.indexOf(j) + 1}/${tgs.length}</span>` : ''); lab.hidden = false;
-  dv.innerHTML = valBtnsIn(p, X, mode); dv.hidden = false;
-  dv.querySelectorAll('button').forEach(b => b.onclick = () => directPick(X, j, +b.dataset.k));
-  denseVals(dv);
+  dv.hidden = false;
+  if(isRand(X.a)){ dv.innerHTML = randBtns(p, X); wireRand(dv, X, j); dv.style.gridTemplateColumns = 'repeat(5,1fr)'; dv.classList.remove('dense'); }
+  else {
+    dv.innerHTML = valBtnsIn(p, X, mode);
+    dv.querySelectorAll('button').forEach(b => b.onclick = () => directPick(X, j, +b.dataset.k));
+    denseVals(dv);
+  }
   sw.hidden = !mode; sw.setAttribute('aria-checked', String(mode === 'c'));
   sw.onclick = () => { critSw = mode === 'c' ? null : critKey(X.a, j); renderFoot(); };
   $('undo').hidden = live; $('dCancel').hidden = !live; $('dCancel').onclick = () => closeReels();

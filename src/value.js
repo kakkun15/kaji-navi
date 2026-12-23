@@ -201,6 +201,21 @@ function featLen(G, ver) { return ver === 1 ? G.active.length * 12 + 14 : G.acti
     return Math.max(sp, v);                    // やめることはいつでもできる
   }
 
+  // ---- みだれ打ち ----
+  // 当たり方の組(3マスなら15組)は全部数え、組ごとに opt.KR 回(既定2)だけ伸び・会心を引く。lo〜hi は組の番号の範囲(手分け用)
+  function randSum(G, s, a, opt, KR, fn, lo, hi) {
+    const L = GAME.randPats(G); let sum = 0, wsum = 0;
+    for (let k = lo || 0; k < Math.min(L.length, hi === undefined ? L.length : hi); k++) {
+      const { seq, p } = L[k]; wsum += p;
+      for (let r = 0; r < KR; r++) {
+        const s2 = GAME.cloneState(s);
+        GAME.randHits(G, s2, a, seq, opt.rnd, null);
+        if (!s2.dead) { GAME.afterAct(G, s2, a, null); sum += p / KR * fn(s2); }
+      }
+    }
+    return { sum, wsum, pen: 0 };
+  }
+
   // ---- 1手先読み --------------------------------------------------------
   // 手 a を打った後の見積もりの期待値。1マスの手は結果を全部数え、複数マスの手は K 通り引いて平均する。
   function actValue(net, G, s, a, opt) {
@@ -220,6 +235,7 @@ function featLen(G, ver) { return ver === 1 ? G.active.length * 12 + 14 : G.acti
       GAME.afterAct(G, s2, a, null);
       return evalAfter(s2);
     }
+    if (a.t.area === 'rand') return randSum(G, s, a, opt, opt.KR || 2, evalAfter).sum;
     // マスごとの結果の一覧
     const per = a.tg.map(j => {
       const { rs, cr } = GAME.hitParams(G, s, a.t, j);
@@ -308,6 +324,7 @@ function featLen(G, ver) { return ver === 1 ? G.active.length * 12 + 14 : G.acti
       tt.set(key, m);
       return m;
     };
+    if (a.t.area === 'rand') return randSum(G, s, a, opt, opt.KR2 || 2, x => best1(cutF(x, fm))).sum;
     let sum = 0, wsum = 0;
     if (!a.t.area) { const s2 = GAME.cloneState(s); GAME.afterAct(G, s2, a, null); sum = best1(cutF(s2, fm)); wsum = 1; }
     else if (a.tg.length === 1) {
@@ -345,6 +362,7 @@ function featLen(G, ver) { return ver === 1 ? G.active.length * 12 + 14 : G.acti
   // 返り値 { sum, wsum, pen }。手の値 = Σsum / Σwsum − pen(act2Value と同じ式。乱数の引き方だけ違う)
   function act2Parts(G, s, a, opt) {          // 枝の数
     if (!a.t.area) return 1;
+    if (a.t.area === 'rand') return GAME.randPats(G).length;
     if (a.tg.length === 1) { const j = a.tg[0], { rs, cr } = GAME.hitParams(G, s, a.t, j); return GAME.massOutcomes(G.cells[j], s.v[j], s.bel[j], rs, cr).length; }
     return opt.K2 || 8;
   }
@@ -359,6 +377,7 @@ function featLen(G, ver) { return ver === 1 ? G.active.length * 12 + 14 : G.acti
       let m = 0; for (const x of evalActs(net, G, s2, lopt)) if (x.q > m) m = x.q;
       if (tt.size > 200000) tt.clear(); tt.set(key, m); return m;
     };
+    if (a.t.area === 'rand') return randSum(G, s, a, opt, opt.KR2 || 2, x => best1(cutF(x, fm)), part.lo, part.hi);
     let sum = 0, wsum = 0;
     if (!a.t.area) { const s2 = GAME.cloneState(s); GAME.afterAct(G, s2, a, null); sum = best1(cutF(s2, fm)); wsum = 1; }
     else if (a.tg.length === 1) {

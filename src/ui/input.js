@@ -10,6 +10,7 @@ function startAct(a){
 // 叩く前の局面で、マスごとに出うる結果を求めておく(温度・光ったマスは叩く前の物)
 function mkPend(a){
   const per = a.tg.map(j => {
+    if(isRand(a)) return { j, outs: GM.randOutcomes(G, s, a, j) };
     const { rs, cr } = GM.hitParams(G, s, a.t, j);
     return { j, outs: GM.massOutcomes(G.cells[j], s.v[j], s.bel[j], rs, cr) };
   });
