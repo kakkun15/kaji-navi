@@ -2,6 +2,7 @@
 $('board').addEventListener('click', e => {
   const c = e.target.closest('.cell'); if(!c || c.classList.contains('gap')) return;
   const i = +c.dataset.i;
+  if(easyOn()) return;
   if(Array.isArray(s.lit)){ if(s.lit.includes(i)) pickLit(i); return; }
   // じか入れの入れ途中: 戻りは減ったマスの選び直し、何マスの技は叩くマスへ戻って入れ直す(ほかのマスは何もしない)
   const P = livePend();

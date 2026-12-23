@@ -1,7 +1,7 @@
 if(restore()){ $('item').value = item; recalc(); }
 else { $('item').value = item; setItem(item, false); }
 // 初めて開いた人には、最初に開始の集中力を聞く(画面読み取りつきの版は読み取りで入るので聞かない)
-if(!cfgSaved && !$('rdStart')) openCfg();
+if(!cfgSaved && !$('rdStart')) openCfg(); else ezIntro();
 window.__navi = { get s(){ return s; }, get qs(){ return qs; }, get G(){ return G; }, get cfg(){ return cfg; }, get item(){ return item; }, get net(){ return net; },
   get hist(){ return hist; }, get busy(){ return busy; }, startAct, commitReels, get pend(){ return pend; },
   // 外から局面を書き換える(戻すで戻せる)。fn(s) の中で s を直接いじる

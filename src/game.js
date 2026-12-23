@@ -331,6 +331,33 @@
     const bel = s.bel.map((b, j) => b && acc[j].map(x => x / tot));
     return { bel, j: best.j, from: best.from, ok: true };
   }
+  // かんたん画面(ui/easy.js)用: 打った後の画面の数字 w だけから、理想値の見当(と、戻りで減ったマス)を求める。
+  // crit: 会心の文字が出たか(true / false。null = 聞いていない)。何マスの技で true の時は、どのマスが会心か分からないのでしぼらない
+  // 返り値 { bel, j, from }。出るはずのない数字なら null(見当は変えない)
+  function easyInfer(G, s, a, w, crit) {
+    const outs = {}, nt = s.temp + a.t.dT;
+    for (const j of a.tg) {
+      if (a.t.area === 'rand') { outs[j] = randOutcomes(G, s, a, j); continue; }
+      const { rs, cr } = hitParams(G, s, a.t, j), all = massOutcomes(G.cells[j], s.v[j], s.bel[j], rs, cr);
+      const q = crit === false || (crit === true && a.tg.length === 1) ? all.filter(o => o.crit === crit) : all;
+      outs[j] = q.length ? q : all;
+    }
+    if (G.trait === 'modori' && nt > 0 && nt % 200 === 0) { const R = retInfer(G, s, outs, w); return R.ok ? R : null; }
+    const bel = s.bel.slice();
+    for (const j of a.tg) {
+      let t = 0; const b = new Array(s.bel[j].length).fill(0);
+      for (const o of outs[j]) if (o.w === w[j]) { t += o.p; for (let k = 0; k < b.length; k++) b[k] += o.p * o.bel[k]; }
+      if (!(t > 0)) return null;
+      bel[j] = b.map(x => x / t);
+    }
+    return { bel, j: -1, from: 0 };
+  }
+  // 会心だったかで見当が変わるか(変わる時だけ画面で聞く)
+  function needCrit(G, s, a, w) {
+    if (!a.tg.length || a.t.area === 'rand' || s.hs === 2) return false;
+    const y = easyInfer(G, s, a, w, true), n = easyInfer(G, s, a, w, false);
+    return !!y && !!n && a.tg.some(j => y.bel[j].some((x, k) => Math.abs(x - n.bel[j][k]) > 0.02));
+  }
   // 本当の理想値 ideal を使って1手打つ(試合の進行・試験用)。結果の観察(会心か、伸び)も返す
   function play(G, s, a, ideal, rnd) {
     const obs = [];
@@ -418,7 +445,7 @@
     return { great: reached && err <= G.T, reached, over: s.dead, err };
   }
 
-  const GAME = { retInfer, randHits, randPats, randOutcomes, HS_ACT, overDead, retTarget, RET_MIN, RET_MAX, hasLegal, ITEMS, START_TEMP, TEMP_MAX, areaSets, setup, newState, cloneState, legalActs, costOf,
+  const GAME = { easyInfer, needCrit, retInfer, randHits, randPats, randOutcomes, HS_ACT, overDead, retTarget, RET_MIN, RET_MAX, hasLegal, ITEMS, START_TEMP, TEMP_MAX, areaSets, setup, newState, cloneState, legalActs, costOf,
                  hitParams, massOutcomes, afterAct, play, critPosterior, critBelief, massErrDist, stopProb, judge };
   if (typeof module !== 'undefined' && module.exports) module.exports = GAME;
   else root.KajiGame = GAME;
