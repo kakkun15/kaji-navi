@@ -296,7 +296,7 @@ body.easy .foot, body.easy .stats, body.easy #hsRow, body.easy #msg, body.easy #
 .es small{font-size:17px;font-weight:800;color:var(--ink)}
 .es .en{font-size:calc(40px * var(--k));font-weight:800;color:var(--accent);line-height:1.25;white-space:nowrap}.es .en span{font-size:.7em;margin-left:8px}
 .es .ew{font-size:18px;font-weight:700;color:var(--sub);min-height:1.5em}.es .ew b{font-size:30px;color:var(--ink);line-height:1.1}
-#ez>.main{width:100%;min-height:64px;font-size:24px;margin-top:8px}
+#ez>.main{width:100%;min-height:64px;font-size:22px;margin-top:8px}
 .eh{display:block;width:100%;margin-top:10px;border:2px solid var(--crit);border-radius:10px;color:var(--crit);background:transparent;font-size:16px;letter-spacing:-.03em;padding:6px 4px;font-weight:800;min-height:48px;text-align:center}
 .eh.on{padding:6px;background:#4a1c3a;color:#fff}.eh.on b,.eh.on small{display:block}.eh.on small{font-size:14px}
 .ex{display:flex;justify-content:space-between;gap:8px;margin-top:10px}
@@ -312,6 +312,10 @@ body.easy .foot, body.easy .stats, body.easy #hsRow, body.easy #msg, body.easy #
 .ek{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .ek button{min-height:48px;font-size:28px;padding:0;background:var(--card2)}
 .ek button.s{font-size:15px;line-height:1.25;background:var(--sunk)}
+.epr{display:flex;align-items:center;gap:8px;margin-bottom:8px}.epr small{font-size:13px;font-weight:700;color:var(--sub);white-space:nowrap}
+.epr span{flex:1;height:10px;border-radius:5px;background:var(--sunk);overflow:hidden}.epr i{display:block;height:100%;background:var(--good);border-radius:5px}
+.eh small{display:block;font-size:13px;letter-spacing:0;opacity:.85}
+body.eznum .top{display:none}
 .em2{margin-top:8px;font-size:15px;font-weight:700;color:var(--sub);text-align:center}.em2 b{color:var(--amb)}
 .ec.big button{flex-direction:column;gap:0;min-height:76px}.ec.big b{font-size:32px;line-height:1.1}.ec s{text-decoration:none;opacity:.45}
 .ebig{width:100%;min-height:52px;margin-top:10px;font-size:18px}
