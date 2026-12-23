@@ -81,7 +81,7 @@ function render(){
   const rows = G.cells.length / 2, best = hitP ? hitP.a : ret ? null : qs && qs[0] && qs[0].a, tg = best && best.t.area ? best.tg : [];
   const picking = Array.isArray(s.lit);
   // 何マスも叩く技(じか入れ): 今入れるマスだけ光らせる。入れたマスは「今の値 → 入れた値」
-  const seq = isBtn() && tg.length > 1 && !picking && !s.dead, cur = !seq ? -1 : hitP ? hitP.cur : Math.min(...tg);
+  const seq = isBtn() && tg.length > 1 && !picking && !s.dead, cur = hitP && hitP.once ? hitP.cur : !seq ? -1 : hitP ? hitP.cur : Math.min(...tg);
   const nr = !picking && !ret && !s.dead ? nextRet(best) : null, nrj = nr ? nr.j : -1, orb = isOrb();
   let h = '';
   for(let r = 0; r < rows; r++){
@@ -90,7 +90,7 @@ function render(){
     for(const c of cols){
       const i = 2*r + c, z = G.cells[i];
       if(!z){ h += '<div class="cell gap"></div>'; continue; }
-      const done = !!(hitP && hitP.filled && hitP.filled[i] && tg.includes(i));
+      const done = !!(hitP && hitP.filled && hitP.filled[i] && !(hitP.fix && hitP.fix[i]) && hitP.per.some(x => x.j === i));
       const v = done ? hitP.per.find(x => x.j === i).its[hitP.sel[i]].w : s.v[i], top = Math.max(z[1] * 1.08, v + 1);
       const cls = ['cell', v > z[1] ? (orb ? 'over movr' : 'over') : v >= z[0] ? 'in' : '', tg.includes(i) ? 'hit' : '', s.lit === i ? 'litc' : '',
                    picking && s.lit.includes(i) ? 'pick' : '', i === cur ? 'cur' : '', done ? 'done' : '', ret && ret.per[0].j === i ? 'retc' : ''].join(' ');

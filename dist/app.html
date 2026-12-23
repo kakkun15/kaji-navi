@@ -595,8 +595,9 @@ select{font:inherit;font-weight:700;padding:6px 10px;border:1px solid var(--line
     ito:    { name: '超あまつゆのいと', trait: 'tataki', T: 7,
               cells: [[180, 190], [245, 251], [150, 156], [180, 190], [180, 190], [245, 251]] },
     // 幽紋刀(片手剣): 縦1列3マス。上 500〜508・中 300〜308・下 405〜413、地金は戻り、誤差合計2以下(meluce.jp・KajiToolV2 PR#13 の説明で一致。2026-12-23)。
+    // easy: 値は「全部終わった後に画面に出ている数字」だけ入れる(戻りで減る前の値は聞かず、retInfer で逆算する)
     // midare: みだれ打ちも使う(3マスに合計1205入れるので、無いと集中力が足りない)。ret: 戻りで減るマスの決まり(retTarget)
-    yumon:  { name: '幽紋刀', trait: 'modori', T: 2, midare: true, ret: 'ratio',
+    yumon:  { name: '幽紋刀', trait: 'modori', T: 2, midare: true, ret: 'ratio', easy: true,
               cells: [[500, 508], null, [300, 308], null, [405, 413], null] },
     pot:    { name: 'あくまの錬金ツボ', trait: 'tataki', T: 7,
               cells: [[190, 200], [130, 136], [130, 136], [190, 200], [130, 138], [130, 138]] },
@@ -856,6 +857,39 @@ select{font:inherit;font-weight:700;padding:6px 10px;border:1px solid var(--line
     }
     return [...out].map(([w, o]) => { const p = o.reduce((x, y) => x + y, 0); return { w, p, crit: false, bel: o.map(x => x / p) }; });
   }
+  // 戻りが済んだ後の画面の数字 w だけから、どのマスが減ったか・理想値の見当を逆算する(減る前の値は聞かない)。
+  // outs[j]: 叩いたマスの、減る前の値の一覧(massOutcomes / randOutcomes)。無いマスは叩いていない(減る前は s.v[j])。
+  // 「減ったマス × 減った量」を全部ためし、減る前の盤面の出やすさで重みを付ける。決まり(retTarget)と違うマスも少しだけ残す(実機の決まりが違うかもしれないので)
+  // 返り値 { bel, j: 減ったマス(無ければ -1), from: 減る前の値, ok: 出うる数字か }
+  function retInfer(G, s, outs, w) {
+    const P = {}, acc = {}, best = { p: 0, j: -1, from: 0 }; let tot = 0;
+    for (const j of G.active) {
+      const m = P[j] = new Map();
+      if (!outs[j]) { m.set(s.v[j], { p: 1, bel: s.bel[j] }); continue; }
+      for (const o of outs[j]) {
+        const e = m.get(o.w) || { p: 0, bel: new Array(o.bel.length).fill(0) };
+        for (let k = 0; k < o.bel.length; k++) e.bel[k] = (e.bel[k] * e.p + o.bel[k] * o.p) / (e.p + o.p);
+        e.p += o.p; m.set(o.w, e);
+      }
+    }
+    for (const j of G.active) acc[j] = new Array(s.bel[j].length).fill(0);
+    const tryPre = (c, from, pd) => {
+      const pre = w.slice(); if (c >= 0) pre[c] = from;
+      let p = pd; for (const j of G.active) { const e = P[j].get(pre[j]); if (!e) return; p *= e.p; }
+      if (retTarget(G, { v: pre }) !== c) p *= c < 0 ? 0.001 : 0.02;
+      if (!(p > 0)) return;
+      tot += p; if (p > best.p) { best.p = p; best.j = c; best.from = from; }
+      for (const j of G.active) { const b = P[j].get(pre[j]).bel; for (let k = 0; k < b.length; k++) acc[j][k] += p * b[k]; }
+    };
+    tryPre(-1, 0, 1);
+    for (const c of G.active) for (let d = RET_MIN; d <= RET_MAX; d++) {
+      if (w[c] > 0) tryPre(c, w[c] + d, 1 / 5);
+      else for (let f = 1; f <= d; f++) tryPre(c, f, 1 / 5);
+    }
+    if (!(tot > 0)) return { bel: s.bel, j: -1, from: 0, ok: false };
+    const bel = s.bel.map((b, j) => b && acc[j].map(x => x / tot));
+    return { bel, j: best.j, from: best.from, ok: true };
+  }
   // 本当の理想値 ideal を使って1手打つ(試合の進行・試験用)。結果の観察(会心か、伸び)も返す
   function play(G, s, a, ideal, rnd) {
     const obs = [];
@@ -943,7 +977,7 @@ select{font:inherit;font-weight:700;padding:6px 10px;border:1px solid var(--line
     return { great: reached && err <= G.T, reached, over: s.dead, err };
   }
 
-  const GAME = { randHits, randPats, randOutcomes, HS_ACT, overDead, retTarget, RET_MIN, RET_MAX, hasLegal, ITEMS, START_TEMP, TEMP_MAX, areaSets, setup, newState, cloneState, legalActs, costOf,
+  const GAME = { retInfer, randHits, randPats, randOutcomes, HS_ACT, overDead, retTarget, RET_MIN, RET_MAX, hasLegal, ITEMS, START_TEMP, TEMP_MAX, areaSets, setup, newState, cloneState, legalActs, costOf,
                  hitParams, massOutcomes, afterAct, play, critPosterior, critBelief, massErrDist, stopProb, judge };
   if (typeof module !== 'undefined' && module.exports) module.exports = GAME;
   else root.KajiGame = GAME;
@@ -2415,7 +2449,7 @@ function render(){
   const rows = G.cells.length / 2, best = hitP ? hitP.a : ret ? null : qs && qs[0] && qs[0].a, tg = best && best.t.area ? best.tg : [];
   const picking = Array.isArray(s.lit);
   // 何マスも叩く技(じか入れ): 今入れるマスだけ光らせる。入れたマスは「今の値 → 入れた値」
-  const seq = isBtn() && tg.length > 1 && !picking && !s.dead, cur = !seq ? -1 : hitP ? hitP.cur : Math.min(...tg);
+  const seq = isBtn() && tg.length > 1 && !picking && !s.dead, cur = hitP && hitP.once ? hitP.cur : !seq ? -1 : hitP ? hitP.cur : Math.min(...tg);
   const nr = !picking && !ret && !s.dead ? nextRet(best) : null, nrj = nr ? nr.j : -1, orb = isOrb();
   let h = '';
   for(let r = 0; r < rows; r++){
@@ -2424,7 +2458,7 @@ function render(){
     for(const c of cols){
       const i = 2*r + c, z = G.cells[i];
       if(!z){ h += '<div class="cell gap"></div>'; continue; }
-      const done = !!(hitP && hitP.filled && hitP.filled[i] && tg.includes(i));
+      const done = !!(hitP && hitP.filled && hitP.filled[i] && !(hitP.fix && hitP.fix[i]) && hitP.per.some(x => x.j === i));
       const v = done ? hitP.per.find(x => x.j === i).its[hitP.sel[i]].w : s.v[i], top = Math.max(z[1] * 1.08, v + 1);
       const cls = ['cell', v > z[1] ? (orb ? 'over movr' : 'over') : v >= z[0] ? 'in' : '', tg.includes(i) ? 'hit' : '', s.lit === i ? 'litc' : '',
                    picking && s.lit.includes(i) ? 'pick' : '', i === cur ? 'cur' : '', done ? 'done' : '', ret && ret.per[0].j === i ? 'retc' : ''].join(' ');
@@ -2690,7 +2724,7 @@ function hayamiHtml(){
 // 小窓の入力: 叩いた後の値・戻りの値を小窓だけで入れる(本画面の入れ方がリールでもボタンで入れる)。確定は本画面と同じ pickVal → commitReels。
 // 「会心が出た」スイッチも本画面と同じ物(direct.js の critSw)
 function pipInput(d){
-  const ret = !!pend.ret, tgs = pend.per.map(p => p.j).sort((a, b) => a - b);
+  const ret = !!pend.ret, tgs = ret ? pend.per.map(p => p.j) : pendOrder(pend);
   if(!ret && !tgs.includes(pend.cur)) pend.cur = tgs.find(i => !(pend.filled && pend.filled[i])) ?? tgs[0];
   const j = ret ? pend.per[0].j : pend.cur, p = pend.per.find(x => x.j === j);
   if(!p || !p.its) return '';
@@ -2703,9 +2737,9 @@ function pipInput(d){
       const f = !ret && pend.filled && pend.filled[i], q = pend.per.find(x => x.j === i);
       const v = ret ? s.v[i] : f ? q.its[pend.sel[i]].w : '?';
       return `<button class="chp${i === j ? ' cur' : ''}${f ? ' done' : ''}${ret && i === pend.retPred ? ' rc' : ''}" data-j="${i}">${posName(i)}<b>${v}</b></button>`; }).join('') + '</div>' : '';
-  const nv = isRand(pend.a) ? 1 : p.its.length, cols = nv <= 15 ? 5 : nv <= 24 ? 6 : 7;
+  const nv = isKeys(pend) ? 1 : p.its.length, cols = nv <= 15 ? 5 : nv <= 24 ? 6 : 7;
   const mode = valMode(pend, p);
-  const vals = (isRand(pend.a) ? `<div class="pv">${randBtns(p, pend)}</div>` : valBtns(p, 'pv', pend, mode)).replace('<div class="pv">', `<div class="pv" style="grid-template-columns:repeat(${cols},1fr)">`);
+  const vals = (isKeys(pend) ? `<div class="pv">${randBtns(p, pend)}</div>` : valBtns(p, 'pv', pend, mode)).replace('<div class="pv">', `<div class="pv" style="grid-template-columns:repeat(${cols},1fr)">`);
   const ok = !ret && n > 1 ? `<button id="pOk"${tgs.every(i => pend.filled && pend.filled[i]) ? '' : ' disabled style="opacity:.45"'}>決定</button>` : '';
   const sw = mode ? `<button class="sw${mode === 'c' ? ' on' : ''}" id="pSw" role="switch" aria-checked="${mode === 'c'}" style="flex:none;width:auto">会心が出た</button>` : '';
   return `<div class="pin${ret ? ' ret' : ''}">${title}${ch}${vals}<div class="row"><button class="no" id="pCancel" style="flex:1">やめる</button>${sw}${ok ? ok.replace('<button id="pOk"', '<button id="pOk" style="flex:1;width:auto"') : ''}</div></div>`;
@@ -2726,7 +2760,7 @@ function renderPip(){
   d.body.classList.toggle('hsfx', (s.hs | 0) === 2);
   if(pend && pend.per && pend.per.length){
     d.body.innerHTML = pipInput(d) + hidden; wire();
-    if(isRand(pend.a)) wireRand(d.querySelector('.pv'), pend, pend.cur);
+    if(isKeys(pend)) wireRand(d.querySelector('.pv'), pend, pend.cur);
     else d.querySelectorAll('.pv button').forEach(b => b.onclick = () => pickVal(pend.ret ? pend.per[0].j : pend.cur, +b.dataset.k));
     d.querySelectorAll('.chp[data-j]').forEach(b => b.onclick = () => { const i = +b.dataset.j;
       if(pend.ret){ if(i !== pend.per[0].j){ setRetCell(i); renderRet(); } return; }
@@ -2764,8 +2798,8 @@ function renderPip(){
   if(X){
     const p = X.per.find(x => x.j === X.cur), mode = valMode(X, p), nv = p.its.filter(x => mode === 'n' ? x.tag !== 'c' : mode === 'c' ? x.tag !== 'n' : true).length;
     wide = nv > 10 || X.per.length > 1;       // 値が多い時・何マスの技は早見をしまって、横いっぱいに並べる(420px に収める)
-    btn = (X.per.length > 1 ? `<div class="dl"><b>${posName(X.cur)}</b>叩いた後の値を押す</div>` : '')
-      + (isRand(a) ? `<div class="pv">${randBtns(p, X)}</div>` : valBtns(p, 'pv', X, mode)).replace('<div class="pv">', `<div class="pv" id="pDv" style="grid-template-columns:repeat(${wide && !isRand(a) ? 7 : 5},1fr)">`)
+    btn = (X.per.length > 1 ? `<div class="dl"><b>${posName(X.cur)}</b>${isKeys(X) ? '今、画面に出てる数字を押す' : '叩いた後の値を押す'}</div>` : '')
+      + (isKeys(X) ? `<div class="pv">${randBtns(p, X)}</div>` : valBtns(p, 'pv', X, mode)).replace('<div class="pv">', `<div class="pv" id="pDv" style="grid-template-columns:repeat(${wide && !isKeys(X) ? 7 : 5},1fr)">`)
       + (mode ? `<div class="row" style="justify-content:flex-end"><button class="sw${mode === 'c' ? ' on' : ''}" id="pSw" role="switch" aria-checked="${mode === 'c'}" style="width:auto">会心が出た</button></div>` : '');
   }
   else if(a && !picking && !busy && qs && !s.dead) btn = `<div class="row"><button id="pGo">打った</button>${!a.t.area && chainN > 1 ? `<button id="pChain">×${chainN}</button>` : ''}</div>`;
@@ -2775,7 +2809,7 @@ function renderPip(){
   wire();
   const go = d.getElementById('pGo'); if(go) go.onclick = () => startAct(a);
   if(X){
-    if(isRand(X.a)) wireRand(d.getElementById('pDv'), X, X.cur);
+    if(isKeys(X)) wireRand(d.getElementById('pDv'), X, X.cur);
     else d.querySelectorAll('#pDv button').forEach(b => b.onclick = () => directPick(X, X.cur, +b.dataset.k));
     const sw = d.getElementById('pSw'); if(sw) sw.onclick = () => { critSw = critOn(X.a, X.cur) ? null : critKey(X.a, X.cur); renderFoot(); };
   }
@@ -3045,8 +3079,26 @@ function startAct(a){
   prepAct(a);
   openReels();
 }
+// 戻りの後の数字だけを入れる手か(ITEMS の easy の商材で、打った後の温度がちょうど200の倍数。入れ方がボタンの時だけ)
+function onceAct(a){ const nt = s.temp + a.t.dT; return isBtn() && isOrb() && !!G.def.easy && nt > 0 && nt % 200 === 0; }
+// その入れ物: 全部のマスについて「戻りの後に画面に出ている数字」の候補。hits: 叩いたマスの減る前の一覧。動きようのないマス(0・ゾーン内)は fix で飛ばす
+function mkOnce(a){
+  const P = mkPend(a, true), hits = {}, rg = []; for(const p of P.per) hits[p.j] = p.outs;
+  for(let d = GM.RET_MIN; d <= GM.RET_MAX; d++) rg.push(d);
+  P.once = true; P.hits = hits; P.fix = {};
+  P.per = G.active.map(j => {
+    const v = s.v[j], z = G.cells[j], src = hits[j] || [{ w: v, p: 1 }], m = new Map(), add = (w, p) => m.set(w, (m.get(w) || 0) + p);
+    for(const o of src){ add(o.w, o.p / 2); if(o.w > 0 && (o.w < z[0] || o.w > z[1])) for(const d of rg) add(Math.max(0, o.w - d), o.p / 2 / rg.length); }
+    if(m.size === 1) P.fix[j] = true;
+    return { j, outs: [...m].map(([w, p]) => ({ w, p, crit: false, bel: s.bel[j] })) };
+  });
+  return P;
+}
+// マスを入れる順(叩いたマスが先)
+function pendOrder(X){ const h = j => X.once && !X.hits[j] ? 1 : 0; return X.per.map(p => p.j).sort((a, b) => h(a) - h(b) || a - b); }
 // 叩く前の局面で、マスごとに出うる結果を求めておく(温度・光ったマスは叩く前の物)
-function mkPend(a){
+function mkPend(a, plain){
+  if(!plain && onceAct(a)) return mkOnce(a);
   const per = a.tg.map(j => {
     if(isRand(a)) return { j, outs: GM.randOutcomes(G, s, a, j) };
     const { rs, cr } = GM.hitParams(G, s, a.t, j);
@@ -3061,7 +3113,8 @@ function initBtn(X, keep){
   const kept = i => keep && X.filled && X.filled[i] && Number.isFinite(X.sel[i]);
   for(const p of X.per){ const ri = reelItems(p.outs, G.cells[p.j]); p.its = ri.its; if(!kept(p.j)) X.sel[p.j] = ri.start; }
   if(!keep || !X.filled) X.filled = {};
-  const tgs = X.per.map(p => p.j).sort((a, b) => a - b);
+  if(X.once) for(const j in X.fix) X.filled[j] = true;
+  const tgs = pendOrder(X);
   if(!keep || !tgs.includes(X.cur)) X.cur = tgs.find(i => !X.filled[i]) ?? tgs[0];
   return X;
 }
@@ -3176,9 +3229,10 @@ function pickVal(j, k){
   if(pend.ret){ commitReels(); return; }
   (pend.filled = pend.filled || {})[j] = true;
   (pend.crit = pend.crit || {})[j] = critOn(pend.a, j); critSw = null;
-  const tgs = pend.per.map(p => p.j).sort((a, b) => a - b);
-  if(tgs.length === 1){ commitReels(); return; }
-  const nx = tgs.find(i => i > j && !pend.filled[i]); const n2 = nx !== undefined ? nx : tgs.find(i => !pend.filled[i]);
+  const tgs = pendOrder(pend);
+  // easy の商材は、全部入れたら「決定」を待たずに決まる(違ったら「戻す」)
+  if(tgs.length === 1 || (G.def.easy && isBtn() && tgs.every(i => pend.filled[i]))){ commitReels(); return; }
+  const nx = tgs.slice(tgs.indexOf(j) + 1).find(i => !pend.filled[i]); const n2 = nx !== undefined ? nx : tgs.find(i => !pend.filled[i]);
   if(n2 !== undefined) pend.cur = n2;
   if(isBtn()) render();
   else { const el = $('rl' + j); if(el){ el.scrollTop = k * 44; mark(j); } renderPip(); }    // リールの人が小窓で入れた時は、本画面のリールも合わせる
@@ -3235,6 +3289,16 @@ function renderRet(){
   $('reelOk').hidden = false; $('reelOk').disabled = false;
   renderPip();
 }
+// 戻りの後の数字だけから、減ったマスと理想値の見当を逆算して入れる(GM.retInfer)
+function commitOnce(){
+  const a = pend.a, w = s.v.slice(); for(const p of pend.per) w[p.j] = p.its[pend.sel[p.j]].w;
+  const R = GM.retInfer(G, s, pend.hits, w), pre = w.slice(); if(R.j >= 0) pre[R.j] = R.from;
+  snap(a.t.name + 'の結果'); s.lastHit = null;
+  if(R.j >= 0) try{ const L = retLog(); L.push({ at: new Date().toISOString(), item, pred: retCell(pre), pick: R.j, before: pre, after: w[R.j], temp: s.temp + a.t.dT, guess: true });
+    localStorage.setItem(RETLOG, JSON.stringify(L.slice(-RETLOG_MAX))); }catch(e){}
+  s.bel = R.bel; GM.afterAct(G, s, a, null); s.v = w; s.ret = null;        // afterAct も戻りの分を減らすので、画面の数字に置き直す
+  closeReels(true); save(); recalc();
+}
 // vals: 外から実際の値を渡す時(画面読み取りなど){マスの番号: 値}。リールの候補に無い値でもそのまま入れる。画面のボタンからはイベントが来るので使わない
 function commitReels(vals){
   if(!pend) return;
@@ -3247,8 +3311,10 @@ function commitReels(vals){
     s.v[p.j] = w; s.ret = null;
     pend = null; closeReels(true); save(); recalc(); return;
   }
-  snap(pend.a.t.name + 'の結果');
   const a = pend.a, ov = vals && vals.constructor === Object ? vals : null;
+  // 戻りの後の数字だけを入れた時(easy)。外から値を渡された時は、今までどおり「叩いた後の値」→ 戻りの値 の順で入れる
+  if(pend.once){ if(!ov){ commitOnce(); return; } pend = mkPend(a, true); }
+  snap(a.t.name + 'の結果');
   // 叩く前の値・見当を残す(「会心が出た」で入れたマスは、ここから会心として絞る)
   s.lastHit = { name: a.t.name, cells: pend.per.map(p => ({ j: p.j, v0: s.v[p.j], bel0: s.bel[p.j].slice(), rs: GM.hitParams(G, s, a.t, p.j).rs })) };
   const hsCrit = s.hs === 2 && !isRand(a);      // 必殺の後に叩いたマスは全部会心。会心かどうか見分けられなくても、会心として理想値を絞る
@@ -3293,10 +3359,11 @@ function critOn(a, j){ return critSw !== null && critSw === critKey(a, j); }
 // 値ボタンに出す値: 'n' 会心でなくても出る値だけ(オフ)/ 'c' 会心で出うる値だけ(オン)/ '' 全部(スイッチは出さない:
 // 必殺の効果中など会心の値しか無い時・会心の値が無い時・戻り)
 function valMode(X, p){
-  if(X.ret) return '';
+  if(X.ret || X.once) return '';
   const n = p.its.some(x => x.tag !== 'c'), c = p.its.some(x => x.tag !== 'n');
   return n && c ? (critOn(X.a, p.j) ? 'c' : 'n') : '';
 }
+const isKeys = X => isRand(X.a) || !!X.once;       // 2回押しで入れる物(みだれ打ち・戻りの後の数字)
 // ---- みだれ打ちの値: 何回当たったか分からず候補が多いので、2回押して入れる。① 十の位までのかたまり(「32_」)→ ② 値。当たっていなければ「変わらず」1回 ----
 // 会心が何回も重なった時だけ出る大きい値は「もっと上」の中。randSel: { key: 局面と手とマス, g: 押したかたまり, more }
 let randSel = null;
@@ -3304,6 +3371,8 @@ function randGet(X, j){ return randSel && randSel.key === critKey(X.a, j) ? rand
 function randBtns(p, X){
   const S = randGet(X, p.j), v = s.v[p.j], done = X.filled && X.filled[p.j] ? p.its[X.sel[p.j]].w : null, z = G.cells[p.j];
   const cls = w => w > z[1] ? 'ov my' : w >= z[0] ? 'zn' : '';
+  if(p.its.length <= 9) return p.its.map((x, k) => ({ w: x.w, k })).sort((x, y) => (y.w === v) - (x.w === v) || y.w - x.w)
+    .map(o => `<button type="button" class="${o.w === v ? 'rb' : cls(o.w)}${done === o.w ? ' on' : ''}" data-k="${o.k}">${o.w === v ? '変わらず' : o.w}</button>`).join('');
   if(S.g !== null){
     return p.its.map((x, k) => ({ w: x.w, k })).filter(o => o.w !== v && Math.floor(o.w / 10) === S.g)
       .map(o => `<button type="button" class="${cls(o.w)}${done === o.w ? ' on' : ''}" data-k="${o.k}">${o.w}</button>`).join('') + '<button type="button" class="rb" data-g="back">← 戻る</button>';
@@ -3329,7 +3398,7 @@ function directPick(X, j, k){
 }
 // 入れ途中のマスを選び直す(盤面の叩くマス・小窓のマス)。前に「会心が出た」で入れたマスはオンに戻す
 function setCur(i){
-  if(!pend || pend.ret || !pend.a.tg.includes(i)) return;
+  if(!pend || pend.ret || !pend.per.some(p => p.j === i) || (pend.fix && pend.fix[i])) return;
   pend.cur = i; critSw = pend.crit && pend.crit[i] ? critKey(pend.a, i) : null;
   if(isBtn()) render(); else renderPip();
 }
@@ -3341,12 +3410,12 @@ function denseVals(dv){
 }
 // 下の帯の ②値ボタン ③「戻す」か「やめる」・「会心が出た」・(何マスが全部入ったら)「決定」
 function renderDirect(X){
-  const tgs = X.per.map(p => p.j).sort((a, b) => a - b), multi = tgs.length > 1, j = X.cur, p = X.per.find(x => x.j === j), mode = valMode(X, p);
+  const tgs = pendOrder(X).filter(i => !(X.fix && X.fix[i])), multi = tgs.length > 1, j = X.cur, p = X.per.find(x => x.j === j), mode = valMode(X, p);
   const lab = $('dLab'), dv = $('dVals'), sw = $('critSw'), live = X === pend;
   document.querySelector('.foot').classList.toggle('dmulti', multi);   // 何マスの時は叩くマスの名前の行をしまう(盤面と左の小さい図で分かる)
-  lab.innerHTML = `<b>${posName(j)}</b>叩いた後の値を押す` + (multi ? `<span>${tgs.indexOf(j) + 1}/${tgs.length}</span>` : ''); lab.hidden = false;
+  lab.innerHTML = `<b>${posName(j)}</b>${isKeys(X) ? '今、画面に出てる数字を押す' : '叩いた後の値を押す'}` + (multi ? `<span>${tgs.indexOf(j) + 1}/${tgs.length}</span>` : ''); lab.hidden = false;
   dv.hidden = false;
-  if(isRand(X.a)){ dv.innerHTML = randBtns(p, X); wireRand(dv, X, j); dv.style.gridTemplateColumns = 'repeat(5,1fr)'; dv.classList.remove('dense'); }
+  if(isKeys(X)){ dv.innerHTML = randBtns(p, X); wireRand(dv, X, j); dv.style.gridTemplateColumns = 'repeat(5,1fr)'; dv.classList.remove('dense'); }
   else {
     dv.innerHTML = valBtnsIn(p, X, mode);
     dv.querySelectorAll('button').forEach(b => b.onclick = () => directPick(X, j, +b.dataset.k));

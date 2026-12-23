@@ -35,6 +35,16 @@ function renderRet(){
   $('reelOk').hidden = false; $('reelOk').disabled = false;
   renderPip();
 }
+// 戻りの後の数字だけから、減ったマスと理想値の見当を逆算して入れる(GM.retInfer)
+function commitOnce(){
+  const a = pend.a, w = s.v.slice(); for(const p of pend.per) w[p.j] = p.its[pend.sel[p.j]].w;
+  const R = GM.retInfer(G, s, pend.hits, w), pre = w.slice(); if(R.j >= 0) pre[R.j] = R.from;
+  snap(a.t.name + 'の結果'); s.lastHit = null;
+  if(R.j >= 0) try{ const L = retLog(); L.push({ at: new Date().toISOString(), item, pred: retCell(pre), pick: R.j, before: pre, after: w[R.j], temp: s.temp + a.t.dT, guess: true });
+    localStorage.setItem(RETLOG, JSON.stringify(L.slice(-RETLOG_MAX))); }catch(e){}
+  s.bel = R.bel; GM.afterAct(G, s, a, null); s.v = w; s.ret = null;        // afterAct も戻りの分を減らすので、画面の数字に置き直す
+  closeReels(true); save(); recalc();
+}
 // vals: 外から実際の値を渡す時(画面読み取りなど){マスの番号: 値}。リールの候補に無い値でもそのまま入れる。画面のボタンからはイベントが来るので使わない
 function commitReels(vals){
   if(!pend) return;
@@ -47,8 +57,10 @@ function commitReels(vals){
     s.v[p.j] = w; s.ret = null;
     pend = null; closeReels(true); save(); recalc(); return;
   }
-  snap(pend.a.t.name + 'の結果');
   const a = pend.a, ov = vals && vals.constructor === Object ? vals : null;
+  // 戻りの後の数字だけを入れた時(easy)。外から値を渡された時は、今までどおり「叩いた後の値」→ 戻りの値 の順で入れる
+  if(pend.once){ if(!ov){ commitOnce(); return; } pend = mkPend(a, true); }
+  snap(a.t.name + 'の結果');
   // 叩く前の値・見当を残す(「会心が出た」で入れたマスは、ここから会心として絞る)
   s.lastHit = { name: a.t.name, cells: pend.per.map(p => ({ j: p.j, v0: s.v[p.j], bel0: s.bel[p.j].slice(), rs: GM.hitParams(G, s, a.t, p.j).rs })) };
   const hsCrit = s.hs === 2 && !isRand(a);      // 必殺の後に叩いたマスは全部会心。会心かどうか見分けられなくても、会心として理想値を絞る

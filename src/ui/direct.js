@@ -13,10 +13,11 @@ function critOn(a, j){ return critSw !== null && critSw === critKey(a, j); }
 // 値ボタンに出す値: 'n' 会心でなくても出る値だけ(オフ)/ 'c' 会心で出うる値だけ(オン)/ '' 全部(スイッチは出さない:
 // 必殺の効果中など会心の値しか無い時・会心の値が無い時・戻り)
 function valMode(X, p){
-  if(X.ret) return '';
+  if(X.ret || X.once) return '';
   const n = p.its.some(x => x.tag !== 'c'), c = p.its.some(x => x.tag !== 'n');
   return n && c ? (critOn(X.a, p.j) ? 'c' : 'n') : '';
 }
+const isKeys = X => isRand(X.a) || !!X.once;       // 2回押しで入れる物(みだれ打ち・戻りの後の数字)
 // ---- みだれ打ちの値: 何回当たったか分からず候補が多いので、2回押して入れる。① 十の位までのかたまり(「32_」)→ ② 値。当たっていなければ「変わらず」1回 ----
 // 会心が何回も重なった時だけ出る大きい値は「もっと上」の中。randSel: { key: 局面と手とマス, g: 押したかたまり, more }
 let randSel = null;
@@ -24,6 +25,8 @@ function randGet(X, j){ return randSel && randSel.key === critKey(X.a, j) ? rand
 function randBtns(p, X){
   const S = randGet(X, p.j), v = s.v[p.j], done = X.filled && X.filled[p.j] ? p.its[X.sel[p.j]].w : null, z = G.cells[p.j];
   const cls = w => w > z[1] ? 'ov my' : w >= z[0] ? 'zn' : '';
+  if(p.its.length <= 9) return p.its.map((x, k) => ({ w: x.w, k })).sort((x, y) => (y.w === v) - (x.w === v) || y.w - x.w)
+    .map(o => `<button type="button" class="${o.w === v ? 'rb' : cls(o.w)}${done === o.w ? ' on' : ''}" data-k="${o.k}">${o.w === v ? '変わらず' : o.w}</button>`).join('');
   if(S.g !== null){
     return p.its.map((x, k) => ({ w: x.w, k })).filter(o => o.w !== v && Math.floor(o.w / 10) === S.g)
       .map(o => `<button type="button" class="${cls(o.w)}${done === o.w ? ' on' : ''}" data-k="${o.k}">${o.w}</button>`).join('') + '<button type="button" class="rb" data-g="back">← 戻る</button>';
@@ -49,7 +52,7 @@ function directPick(X, j, k){
 }
 // 入れ途中のマスを選び直す(盤面の叩くマス・小窓のマス)。前に「会心が出た」で入れたマスはオンに戻す
 function setCur(i){
-  if(!pend || pend.ret || !pend.a.tg.includes(i)) return;
+  if(!pend || pend.ret || !pend.per.some(p => p.j === i) || (pend.fix && pend.fix[i])) return;
   pend.cur = i; critSw = pend.crit && pend.crit[i] ? critKey(pend.a, i) : null;
   if(isBtn()) render(); else renderPip();
 }
@@ -61,12 +64,12 @@ function denseVals(dv){
 }
 // 下の帯の ②値ボタン ③「戻す」か「やめる」・「会心が出た」・(何マスが全部入ったら)「決定」
 function renderDirect(X){
-  const tgs = X.per.map(p => p.j).sort((a, b) => a - b), multi = tgs.length > 1, j = X.cur, p = X.per.find(x => x.j === j), mode = valMode(X, p);
+  const tgs = pendOrder(X).filter(i => !(X.fix && X.fix[i])), multi = tgs.length > 1, j = X.cur, p = X.per.find(x => x.j === j), mode = valMode(X, p);
   const lab = $('dLab'), dv = $('dVals'), sw = $('critSw'), live = X === pend;
   document.querySelector('.foot').classList.toggle('dmulti', multi);   // 何マスの時は叩くマスの名前の行をしまう(盤面と左の小さい図で分かる)
-  lab.innerHTML = `<b>${posName(j)}</b>叩いた後の値を押す` + (multi ? `<span>${tgs.indexOf(j) + 1}/${tgs.length}</span>` : ''); lab.hidden = false;
+  lab.innerHTML = `<b>${posName(j)}</b>${isKeys(X) ? '今、画面に出てる数字を押す' : '叩いた後の値を押す'}` + (multi ? `<span>${tgs.indexOf(j) + 1}/${tgs.length}</span>` : ''); lab.hidden = false;
   dv.hidden = false;
-  if(isRand(X.a)){ dv.innerHTML = randBtns(p, X); wireRand(dv, X, j); dv.style.gridTemplateColumns = 'repeat(5,1fr)'; dv.classList.remove('dense'); }
+  if(isKeys(X)){ dv.innerHTML = randBtns(p, X); wireRand(dv, X, j); dv.style.gridTemplateColumns = 'repeat(5,1fr)'; dv.classList.remove('dense'); }
   else {
     dv.innerHTML = valBtnsIn(p, X, mode);
     dv.querySelectorAll('button').forEach(b => b.onclick = () => directPick(X, j, +b.dataset.k));

@@ -36,8 +36,9 @@
     ito:    { name: '超あまつゆのいと', trait: 'tataki', T: 7,
               cells: [[180, 190], [245, 251], [150, 156], [180, 190], [180, 190], [245, 251]] },
     // 幽紋刀(片手剣): 縦1列3マス。上 500〜508・中 300〜308・下 405〜413、地金は戻り、誤差合計2以下(meluce.jp・KajiToolV2 PR#13 の説明で一致。2026-12-23)。
+    // easy: 値は「全部終わった後に画面に出ている数字」だけ入れる(戻りで減る前の値は聞かず、retInfer で逆算する)
     // midare: みだれ打ちも使う(3マスに合計1205入れるので、無いと集中力が足りない)。ret: 戻りで減るマスの決まり(retTarget)
-    yumon:  { name: '幽紋刀', trait: 'modori', T: 2, midare: true, ret: 'ratio',
+    yumon:  { name: '幽紋刀', trait: 'modori', T: 2, midare: true, ret: 'ratio', easy: true,
               cells: [[500, 508], null, [300, 308], null, [405, 413], null] },
     pot:    { name: 'あくまの錬金ツボ', trait: 'tataki', T: 7,
               cells: [[190, 200], [130, 136], [130, 136], [190, 200], [130, 138], [130, 138]] },
@@ -297,6 +298,39 @@
     }
     return [...out].map(([w, o]) => { const p = o.reduce((x, y) => x + y, 0); return { w, p, crit: false, bel: o.map(x => x / p) }; });
   }
+  // 戻りが済んだ後の画面の数字 w だけから、どのマスが減ったか・理想値の見当を逆算する(減る前の値は聞かない)。
+  // outs[j]: 叩いたマスの、減る前の値の一覧(massOutcomes / randOutcomes)。無いマスは叩いていない(減る前は s.v[j])。
+  // 「減ったマス × 減った量」を全部ためし、減る前の盤面の出やすさで重みを付ける。決まり(retTarget)と違うマスも少しだけ残す(実機の決まりが違うかもしれないので)
+  // 返り値 { bel, j: 減ったマス(無ければ -1), from: 減る前の値, ok: 出うる数字か }
+  function retInfer(G, s, outs, w) {
+    const P = {}, acc = {}, best = { p: 0, j: -1, from: 0 }; let tot = 0;
+    for (const j of G.active) {
+      const m = P[j] = new Map();
+      if (!outs[j]) { m.set(s.v[j], { p: 1, bel: s.bel[j] }); continue; }
+      for (const o of outs[j]) {
+        const e = m.get(o.w) || { p: 0, bel: new Array(o.bel.length).fill(0) };
+        for (let k = 0; k < o.bel.length; k++) e.bel[k] = (e.bel[k] * e.p + o.bel[k] * o.p) / (e.p + o.p);
+        e.p += o.p; m.set(o.w, e);
+      }
+    }
+    for (const j of G.active) acc[j] = new Array(s.bel[j].length).fill(0);
+    const tryPre = (c, from, pd) => {
+      const pre = w.slice(); if (c >= 0) pre[c] = from;
+      let p = pd; for (const j of G.active) { const e = P[j].get(pre[j]); if (!e) return; p *= e.p; }
+      if (retTarget(G, { v: pre }) !== c) p *= c < 0 ? 0.001 : 0.02;
+      if (!(p > 0)) return;
+      tot += p; if (p > best.p) { best.p = p; best.j = c; best.from = from; }
+      for (const j of G.active) { const b = P[j].get(pre[j]).bel; for (let k = 0; k < b.length; k++) acc[j][k] += p * b[k]; }
+    };
+    tryPre(-1, 0, 1);
+    for (const c of G.active) for (let d = RET_MIN; d <= RET_MAX; d++) {
+      if (w[c] > 0) tryPre(c, w[c] + d, 1 / 5);
+      else for (let f = 1; f <= d; f++) tryPre(c, f, 1 / 5);
+    }
+    if (!(tot > 0)) return { bel: s.bel, j: -1, from: 0, ok: false };
+    const bel = s.bel.map((b, j) => b && acc[j].map(x => x / tot));
+    return { bel, j: best.j, from: best.from, ok: true };
+  }
   // 本当の理想値 ideal を使って1手打つ(試合の進行・試験用)。結果の観察(会心か、伸び)も返す
   function play(G, s, a, ideal, rnd) {
     const obs = [];
@@ -384,7 +418,7 @@
     return { great: reached && err <= G.T, reached, over: s.dead, err };
   }
 
-  const GAME = { randHits, randPats, randOutcomes, HS_ACT, overDead, retTarget, RET_MIN, RET_MAX, hasLegal, ITEMS, START_TEMP, TEMP_MAX, areaSets, setup, newState, cloneState, legalActs, costOf,
+  const GAME = { retInfer, randHits, randPats, randOutcomes, HS_ACT, overDead, retTarget, RET_MIN, RET_MAX, hasLegal, ITEMS, START_TEMP, TEMP_MAX, areaSets, setup, newState, cloneState, legalActs, costOf,
                  hitParams, massOutcomes, afterAct, play, critPosterior, critBelief, massErrDist, stopProb, judge };
   if (typeof module !== 'undefined' && module.exports) module.exports = GAME;
   else root.KajiGame = GAME;

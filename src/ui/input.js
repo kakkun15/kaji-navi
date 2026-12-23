@@ -7,8 +7,26 @@ function startAct(a){
   prepAct(a);
   openReels();
 }
+// 戻りの後の数字だけを入れる手か(ITEMS の easy の商材で、打った後の温度がちょうど200の倍数。入れ方がボタンの時だけ)
+function onceAct(a){ const nt = s.temp + a.t.dT; return isBtn() && isOrb() && !!G.def.easy && nt > 0 && nt % 200 === 0; }
+// その入れ物: 全部のマスについて「戻りの後に画面に出ている数字」の候補。hits: 叩いたマスの減る前の一覧。動きようのないマス(0・ゾーン内)は fix で飛ばす
+function mkOnce(a){
+  const P = mkPend(a, true), hits = {}, rg = []; for(const p of P.per) hits[p.j] = p.outs;
+  for(let d = GM.RET_MIN; d <= GM.RET_MAX; d++) rg.push(d);
+  P.once = true; P.hits = hits; P.fix = {};
+  P.per = G.active.map(j => {
+    const v = s.v[j], z = G.cells[j], src = hits[j] || [{ w: v, p: 1 }], m = new Map(), add = (w, p) => m.set(w, (m.get(w) || 0) + p);
+    for(const o of src){ add(o.w, o.p / 2); if(o.w > 0 && (o.w < z[0] || o.w > z[1])) for(const d of rg) add(Math.max(0, o.w - d), o.p / 2 / rg.length); }
+    if(m.size === 1) P.fix[j] = true;
+    return { j, outs: [...m].map(([w, p]) => ({ w, p, crit: false, bel: s.bel[j] })) };
+  });
+  return P;
+}
+// マスを入れる順(叩いたマスが先)
+function pendOrder(X){ const h = j => X.once && !X.hits[j] ? 1 : 0; return X.per.map(p => p.j).sort((a, b) => h(a) - h(b) || a - b); }
 // 叩く前の局面で、マスごとに出うる結果を求めておく(温度・光ったマスは叩く前の物)
-function mkPend(a){
+function mkPend(a, plain){
+  if(!plain && onceAct(a)) return mkOnce(a);
   const per = a.tg.map(j => {
     if(isRand(a)) return { j, outs: GM.randOutcomes(G, s, a, j) };
     const { rs, cr } = GM.hitParams(G, s, a.t, j);
@@ -23,7 +41,8 @@ function initBtn(X, keep){
   const kept = i => keep && X.filled && X.filled[i] && Number.isFinite(X.sel[i]);
   for(const p of X.per){ const ri = reelItems(p.outs, G.cells[p.j]); p.its = ri.its; if(!kept(p.j)) X.sel[p.j] = ri.start; }
   if(!keep || !X.filled) X.filled = {};
-  const tgs = X.per.map(p => p.j).sort((a, b) => a - b);
+  if(X.once) for(const j in X.fix) X.filled[j] = true;
+  const tgs = pendOrder(X);
   if(!keep || !tgs.includes(X.cur)) X.cur = tgs.find(i => !X.filled[i]) ?? tgs[0];
   return X;
 }
@@ -138,9 +157,10 @@ function pickVal(j, k){
   if(pend.ret){ commitReels(); return; }
   (pend.filled = pend.filled || {})[j] = true;
   (pend.crit = pend.crit || {})[j] = critOn(pend.a, j); critSw = null;
-  const tgs = pend.per.map(p => p.j).sort((a, b) => a - b);
-  if(tgs.length === 1){ commitReels(); return; }
-  const nx = tgs.find(i => i > j && !pend.filled[i]); const n2 = nx !== undefined ? nx : tgs.find(i => !pend.filled[i]);
+  const tgs = pendOrder(pend);
+  // easy の商材は、全部入れたら「決定」を待たずに決まる(違ったら「戻す」)
+  if(tgs.length === 1 || (G.def.easy && isBtn() && tgs.every(i => pend.filled[i]))){ commitReels(); return; }
+  const nx = tgs.slice(tgs.indexOf(j) + 1).find(i => !pend.filled[i]); const n2 = nx !== undefined ? nx : tgs.find(i => !pend.filled[i]);
   if(n2 !== undefined) pend.cur = n2;
   if(isBtn()) render();
   else { const el = $('rl' + j); if(el){ el.scrollTop = k * 44; mark(j); } renderPip(); }    // リールの人が小窓で入れた時は、本画面のリールも合わせる
