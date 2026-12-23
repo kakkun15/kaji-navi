@@ -28,7 +28,7 @@
 - 計算の強さ: ふつう(1手読み)/ 強 / 最強 / 最強(GPU)。「最強(テスト中)」と記録は 2026-11-07 に外した。
 
 ## 幽紋刀(`yumon`、2026-12-23)
-- 縦1列3マス・戻り・誤差合計2以下。重みは ver 4(必殺を知っている。`HS=1` で学ぶ)。`evalActsHS` の下ごしらえは使わない。
+- 縦1列3マス・戻り・誤差合計2以下。読みは ふつう だけ(2手読みは下がる。`MAX_SKIP`)。重みは ver 4(必殺を知っている。`HS=1` で学ぶ)。`evalActsHS` の下ごしらえは使わない。
 - 値の入れ方(`easy`): ゲームに出ている数字だけ押す。戻りで減ったマスは `GAME.retInfer` が逆算。みだれ打ちは2回押し(`randBtns`)。外から `startAct` → `commitReels(値)` は今までどおり。
 - 学び直し: `HS=1 HID=64 OVERS=0.12 LEVEL=80 FOCUS=253 PRE=20000 node train/train.js yumon 60`。試験: `tests/t_yumon.py`・`tests/ret_infer.test.js`。
 

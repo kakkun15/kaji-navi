@@ -94,7 +94,7 @@ function renderFoot(){
     msg.textContent = best.idleCut ? 'もう叩く所が無い。ここで仕上げる。' : 'ここで仕上げるのが一番。'; return;
   }
   const c = GM.costOf(G, s, best.a.t);
-  if(!lastCalc && power !== 'normal' && MAX_SKIP[item]) msg.textContent = 'この商材は最強にしても変わらない。ふつうの読みで出している。';
+  if(!lastCalc && power !== 'normal' && MAX_SKIP[item]) msg.textContent = 'この商材は最強にしても良くならない。ふつうの読みで出している。';
   if(s.hs === 2) msg.textContent = '必殺の効果中。次に叩いたマスは全部会心。';
   else if(s.hs === 1 && best.a.t.hs) msg.textContent = 'ここで必殺。集中力は減らない。';
   else if(s.hs === 1 && best.hsPick) msg.textContent = '必殺はまだ使わない。4マスを先に寄せる。';

@@ -2605,7 +2605,7 @@ function renderFoot(){
     msg.textContent = best.idleCut ? 'もう叩く所が無い。ここで仕上げる。' : 'ここで仕上げるのが一番。'; return;
   }
   const c = GM.costOf(G, s, best.a.t);
-  if(!lastCalc && power !== 'normal' && MAX_SKIP[item]) msg.textContent = 'この商材は最強にしても変わらない。ふつうの読みで出している。';
+  if(!lastCalc && power !== 'normal' && MAX_SKIP[item]) msg.textContent = 'この商材は最強にしても良くならない。ふつうの読みで出している。';
   if(s.hs === 2) msg.textContent = '必殺の効果中。次に叩いたマスは全部会心。';
   else if(s.hs === 1 && best.a.t.hs) msg.textContent = 'ここで必殺。集中力は減らない。';
   else if(s.hs === 1 && best.hsPick) msg.textContent = '必殺はまだ使わない。4マスを先に寄せる。';
@@ -2861,7 +2861,8 @@ function focusMargin(){ return power === 'normal' ? (FOCUS_MARGIN_MAP[item] ?? 0
 const OPEN_BOOK = { hidane: [1000, 1300, 1900] };
 // 最強を使わない商材。ランプは利用者の PC の性能テスト(300局・種700)で ふつう(軽い2手読み)69.3% / 最強 71.0%、
 // 片方だけ大成功 48局 / 53局(差なし)・超えて失敗 3局 / 10局。最強にしても上がらないので、ふつうの読みのまま
-const MAX_SKIP = { lamp: true };
+// 幽紋刀は2手読みにすると下がる(同じ400局・種980・Lv80: ふつう 56.3% → 2手読み 48.0%、z −2.49。2026-12-23)
+const MAX_SKIP = { lamp: true, yumon: true };
 const MAXOPT = { K: 12, Ki: 12, N2: 12, K2: 24, seed: 12345 };
 // 強(スマホ向け): 最強と同じ2手読みを、上位4手・2手目8通りに絞る(打ち切りの margin は使わない)。
 // ひだねの79局面(1スレッド)で最強と比べて: 2052ms → 664ms・推奨の一致 92.4%・1手あたりの損 0.046pt。
