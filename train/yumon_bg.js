@@ -118,7 +118,9 @@ const st = fs.existsSync(STATE) ? JSON.parse(fs.readFileSync(STATE)) : { round: 
     const gain = score(e2[top]) - score(e2[BASE]);
     say(`  決勝 ふるい1位 ${path.basename(top)}・各${N2}局・種${30000 + R}: ` +
       `必殺なし ${pct(e2[BASE].none).toFixed(1)}% → ${pct(e2[top].none).toFixed(1)}%(z ${pn.z.toFixed(1)}) 必殺あり ${pct(e2[BASE].mid).toFixed(1)}% → ${pct(e2[top].mid).toFixed(1)}%(z ${pm.z.toFixed(1)})`);
-    if (gain > 0 && (!st.best || gain > st.best.gain)) { fs.copyFileSync(top, path.join(OUT, 'best.json')); st.best = { round: R, from: path.basename(top), gain }; say(`  → best.json を書きかえた(平均で ${gain.toFixed(2)} ポイント上)`); }
+    // 運だけで選ばないように、必殺なし・あり を合わせて z>2 の時だけ候補にする(それでも周ごとに試すので、入れ替える前に別の種で確かめる)
+    const x = pn.x + pm.x, y = pn.y + pm.y, z = (y - x) / Math.sqrt(Math.max(1, x + y));
+    if (z > 2 && (!st.best || gain > st.best.gain)) { fs.copyFileSync(top, path.join(OUT, 'best.json')); st.best = { round: R, from: path.basename(top), gain }; say(`  → best.json を書きかえた(平均で ${gain.toFixed(2)} ポイント上・合わせて z ${z.toFixed(1)})`); }
     fs.writeFileSync(STATE, JSON.stringify(st));
   }
   say('時間になったので終わり');
