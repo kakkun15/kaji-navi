@@ -30,7 +30,7 @@
 ## 幽紋刀(`yumon`、2026-12-23)
 - 縦1列3マス・戻り・誤差合計2以下。読みは ふつう だけ(2手読みは下がる。`MAX_SKIP`)。重みは ver 4(必殺を知っている。`HS=1` で学ぶ)。`evalActsHS` の下ごしらえは使わない。
 - 画面(`ITEMS` の `easy`): `src/ui/easy.js` のかんたん画面。技を使う → 数字を写す → おなじ? の、1画面に1つだけ。数字からの逆算は `GAME.easyInfer`・`needCrit`(会心は、答えが変わる時だけ聞く)。言葉は短く言い切る大人の文。**飾りは置かない**(利用者: 本来伝えたい情報を阻害しないか・元のツールはもっとシンプル)。盤面の3行はいつも同じ場所に出し、叩くマスを光らせ、数字もそこに入れる。自動で進む事・次に押す所はいつも画面に書く(動きが正しくても、伝わらなければ無いのと同じ)。確認のボタンは数字キーと重ならない場所に置く。直す前に `docs/かんたん画面の課題.md` を読む。外から `startAct` → `commitReels(値)` と呼ぶと今までの帯が出る。
-- 学び直し: `HS=1 HID=64 OVERS=0.12 LEVEL=80 FOCUS=253 PRE=20000 node train/train.js yumon 60`。試験: `tests/t_yumon.py`・`tests/ret_infer.test.js`・`tests/easy_infer.test.js`。
+- 学び直し: `HS=1 HID=64 OVERS=0.12 LEVEL=80 FOCUS=253 PRE=20000 node train/train.js yumon 60`。続きから学ばせても上がらない(2026-12-24)。裏で回す学習: `node train/yumon_bg.js [時間]`(結果は `train/yumon_bg/report.txt`)。試験: `tests/t_yumon.py`・`tests/ret_infer.test.js`・`tests/easy_infer.test.js`。
 
 ## 試してだめだったこと(やり直さない。詳しくは docs/経緯.md)
 3手読み・読みを広げる・ロールアウト・MCTS / 隠れ層64・特徴量ver3・蒸留・GPU 学習室・続けて学ぶ(頭打ち) / 超4連打ちの決め打ち・開幕の火力上げ×4 /

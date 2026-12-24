@@ -2,7 +2,7 @@
 // node train.js <商材> <回数> [自己対戦の局数] [ばらまく局面の数] [種] [前の重み]
 // 1回ごとに: 今のネットで1手先読みして打つ → 各局面の「一番良い手の値」を目標に学ぶ(価値反復)。
 // 環境変数 OVERS(ばらまく局面で、ゾーンを超えたマスを混ぜる割合。戻りの地金用。既定0、幽紋刀は 0.12)、RET(戻りで減るマスの決まりを変えて試す: ratio / near)、
-// LEVEL・FOCUS(学ぶ条件。既定 75・242)、LR(学習率の倍率。既定1。続きから学ぶ時は小さくする)
+// LEVEL・FOCUS(学ぶ条件。既定 75・242)、LR(学習率の倍率。既定1。続きから学ぶ時は小さくする)、WARM=0(始めの4回だけ学習率を2倍にするのをやめる。続きから学ぶ時用)
 'use strict';
 const fs = require('fs');
 const GAME = require('../src/game.js'), V = require('../src/value.js');
@@ -250,7 +250,7 @@ for (let it = 1; it <= ITERS; it++) {
   bufX.push(X); bufY.push(Y); bufA.push(YA);
   if (bufX.length > 3) { bufX.shift(); bufY.shift(); bufA.shift(); }
   const AX = [].concat(...bufX), AY = [].concat(...bufY), AA = [].concat(...bufA);
-  const loss = trainOn(AX, AY, 3, (it < 5 ? 2e-3 : 1e-3) * LR_MUL, AA);
+  const loss = trainOn(AX, AY, 3, (it < 5 && process.env.WARM !== '0' ? 2e-3 : 1e-3) * LR_MUL, AA);
   save(net, OUT);
   let ev = '';
   if (it % 3 === 0 || it === ITERS) {
