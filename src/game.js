@@ -38,7 +38,7 @@
     // 幽紋刀(片手剣): 縦1列3マス。上 500〜508・中 300〜308・下 405〜413、地金は戻り、誤差合計2以下(meluce.jp・KajiToolV2 PR#13 の説明で一致。2026-12-23)。
     // easy: 値は「全部終わった後に画面に出ている数字」だけ入れる(戻りで減る前の値は聞かず、retInfer で逆算する)
     // midare: みだれ打ちも使う(3マスに合計1205入れるので、無いと集中力が足りない)。ret: 戻りで減るマスの決まり(retTarget)
-    yumon:  { name: '幽紋刀', trait: 'modori', T: 2, midare: true, ret: 'ratio', easy: true,
+    yumon:  { name: '幽紋刀', trait: 'modori', T: 2, midare: true, ret: 'ratio', easy: true, late: 40,
               cells: [[500, 508], null, [300, 308], null, [405, 413], null] },
     pot:    { name: 'あくまの錬金ツボ', trait: 'tataki', T: 7,
               cells: [[190, 200], [130, 136], [130, 136], [190, 200], [130, 138], [130, 138]] },
