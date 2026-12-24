@@ -12,26 +12,11 @@ const LEVEL = process.env.LEVEL || '80', FOCUS = process.env.FOCUS || '253';
 
 // ---- 比べの子(eval <重み> <局数> <種> <何局目から> <none|mid>): 局ごとに 1/0 を出す ----
 if (process.argv[2] === 'eval') {
-  const GAME = require('../src/game.js'), V = require('../src/value.js'), { seeded } = require('./scripted.js');
-  const [w, N, SEED, START, MODE] = process.argv.slice(3).map((x, i) => i === 0 || i === 4 ? x : +x);
-  const j = JSON.parse(fs.readFileSync(w)), G = GAME.setup({ item: 'yumon', level: +LEVEL, hammer: 'hikari', star: 3, focus: +FOCUS });
-  const net = { sizes: j.sizes, L: j.L.map(l => ({ n: l.n, m: l.m, W: Float32Array.from(l.W), b: Float32Array.from(l.b) })) };
-  net.ver = V.verOf(G, j.sizes[0]);
+  // 画面と同じ条件(終盤だけ2手読み・見当は画面の数字だけから)で打たせる
+  const { load, playApp } = require('./yumon_app.js');
+  const [w, N, SEED, START, MODE] = process.argv.slice(3).map((x, i) => i === 0 || i === 4 ? x : +x), P = load(w);
   let out = '';
-  for (let g = START; g < START + N; g++) {
-    const r = seeded(SEED * 100003 + g), rc = seeded(SEED * 31 + g);       // rc: 必殺がたまる乱数(打ち方に左右されない)
-    const s = GAME.newState(G), ideal = G.cells.map(z => z ? z[0] + Math.floor(r() * (z[1] - z[0] + 1)) : null);
-    const opt = { K: 12, rnd: seeded(SEED * 7 + g), buf: new Float32Array(V.featLen(G, net.ver)) };
-    let charged = false;
-    for (let k = 0; k < 80 && !s.dead; k++) {
-      const best = V.evalActs(net, G, s, opt).reduce((a, b) => b.q > a.q ? b : a);
-      if (!best.a) break;
-      GAME.play(G, s, best.a, ideal, r);
-      const u = rc();
-      if (MODE === 'mid' && !charged && best.a.t.area && u < 0.1) { s.hs = 1; charged = true; }
-    }
-    out += GAME.judge(G, s, ideal).great ? '1' : '0';
-  }
+  for (let g = START; g < START + N; g++) out += playApp(P, SEED, g, MODE);
   process.stdout.write(out);
   return;
 }
@@ -40,7 +25,7 @@ if (process.argv[2] === 'eval') {
 const TEST = !!process.env.TEST, HOURS = +(process.argv[2] || 8), END = Date.now() + HOURS * 3600e3;
 const NW = Math.max(1, +(process.env.WORKERS || Math.floor(os.cpus().length / 2)));
 const ITERS = TEST ? 1 : 16, GAMES = TEST ? 8 : 1200, SAMPLED = TEST ? 60 : 3000;
-const N1 = TEST ? 16 : 2000, N2 = TEST ? 16 : 6000;      // ふるい・決勝の局数(必殺なし・ありのそれぞれ)
+const N1 = TEST ? 16 : 1000, N2 = TEST ? 16 : 6000;      // ふるい・決勝の局数(必殺なし・ありのそれぞれ)
 fs.mkdirSync(OUT, { recursive: true });
 const low = pid => { try { os.setPriority(pid, os.constants.priority.PRIORITY_LOW); } catch (e) { /* 終わった後など */ } };
 low(0);
@@ -68,7 +53,7 @@ async function pool(jobs) {
 }
 // 重みの一覧を、同じ局(必殺なし・あり)で打たせる → { 重み: { none, mid } }(局ごとの 1/0)
 async function evalAll(files, n, seed) {
-  const per = TEST ? 8 : 500, jobs = [], out = {};
+  const per = TEST ? 8 : 250, jobs = [], out = {};
   for (const f of files) { out[f] = { none: [], mid: [] }; for (const m of ['none', 'mid']) for (let s = 0; s < n; s += per) jobs.push(() => run([__filename, 'eval', f, String(Math.min(per, n - s)), String(seed), String(s), m]).then(x => { out[f][m][s / per] = x; })); }
   await pool(jobs);
   for (const f of files) for (const m of ['none', 'mid']) out[f][m] = out[f][m].join('');
