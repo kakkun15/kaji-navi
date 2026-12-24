@@ -137,7 +137,7 @@ function calcChain(a){
     // 戻り(虹色のオーブ)が起きる温度で止める(黙って −14 で進めない。そこで戻りの値を入れてもらう)
     if(t.ret || Array.isArray(t.lit) || t.F < GM.costOf(G, t, a.t)) break;
     if(rule){ const b = KajiRule0.policy(G, t); if(!b || b.t.id !== a.t.id) break; continue; }
-    const r = V.evalActs(net, G, t, opt); r.sort((x, y) => y.q - x.q);
+    const r = G.def.late ? V.evalAuto(net, G, t, opt) : V.evalActs(net, G, t, opt).sort((x, y) => y.q - x.q);
     if(!r[0].a || r[0].a.t.id !== a.t.id) break;
   }
   return k;

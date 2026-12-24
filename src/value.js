@@ -469,6 +469,16 @@ function featLen(G, ver) { return ver === 4 ? featLen(G, 2) + 2 : ver === 1 ? G.
     return q1;
   }
 
+  // 終盤だけ2手読み(商材に late があるもの = 幽紋刀): 集中力が late より少ない時だけ2手読み、それまでは1手読み。良い順に並べて返す。
+  // 見積もりのずれは終盤が大きく(集中力40未満 4.4pt・以上 1.4pt)、そこだけ1手深く読むと上がる(全部を2手読みにすると下がる)。2026-12-24
+  const LATEOPT = { N2: 6, K2: 24, KR2: 4 };
+  function evalAuto(net, G, s, opt) {
+    const late = G.def && G.def.late && s.F < G.def.late;
+    const res = late ? evalActs2(net, G, s, Object.assign({}, opt, LATEOPT, { tt: null, _lopt: null })) : evalActs(net, G, s, opt);
+    const v = x => late ? x.q2 : x.q, hit = x => x.a && x.a.t.area ? 1 : 0;
+    return res.sort((a, b) => (v(b) - v(a)) || (hit(b) - hit(a)));      // 同点なら叩く手を先に
+  }
+
   // ---- 必殺(ヘパイトスの炎)がからむ局面 ------------------------------------
   // 見積もりのネットは必殺を知らない(学習していない)ので、必殺が残っている局面は、必殺を使い切るところまで読んでから
   // ネットで採点する。学習し直さなくても、必殺の分の上積みが入る。
@@ -629,8 +639,9 @@ function featLen(G, ver) { return ver === 4 ? featLen(G, 2) + 2 : ver === 1 ? G.
       if (GAME.costOf(G, t, a.t) > t.F) break;
       GAME.afterAct(G, t, a, null);
       if (Array.isArray(t.lit)) return res;                  // マスが光る: 叩く意味がある
+      if (t.ret && G.def && G.def.late) return res;          // 戻りで超えたマスが直る: 叩かなくても意味がある(幽紋刀だけ。オーブは測っていないので前のまま)
       if (!GAME.hasLegal(G, t)) break;
-      const qs = evalActs(net, G, t, o1);
+      const qs = G.def && G.def.late ? evalAuto(net, G, t, o1) : evalActs(net, G, t, o1);
       let b = qs[0]; for (const x of qs) if (x.q > b.q || (x.q === b.q && x.a && !b.a)) b = x;
       if (!b.a) break;
       if (b.a.t.area) return res;                            // 後で叩く: 温度の手に意味がある
@@ -640,7 +651,7 @@ function featLen(G, ver) { return ver === 4 ? featLen(G, 2) + 2 : ver === 1 ? G.
     return res;
   }
 
-  const VALUE = { cutF, trimIdle, act2Value, act2Part, act2Parts, stateKey, act3Value, evalActs3, hsVal, evalActsHS, PER_MASS, GLOBAL, featLen, verOf, features, makeNet, forward, sigmoid, valueOf, actValue, evalActs, evalActs2, terminalOr };
+  const VALUE = { evalAuto, cutF, trimIdle, act2Value, act2Part, act2Parts, stateKey, act3Value, evalActs3, hsVal, evalActsHS, PER_MASS, GLOBAL, featLen, verOf, features, makeNet, forward, sigmoid, valueOf, actValue, evalActs, evalActs2, terminalOr };
   if (isNode) module.exports = VALUE;
   else root.KajiValue = VALUE;
 })(typeof window !== 'undefined' ? window : globalThis);

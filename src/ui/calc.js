@@ -77,7 +77,8 @@ function recalc(){
       });
       return;
     }
-    if(s.hs){ res = V.evalActsHS(net, G, s, opt); }          // 必殺がからむ時は専用の読み(並べ替え済み)
+    if(G.def.late) res = V.evalAuto(net, G, s, opt);          // 幽紋刀: 終盤だけ2手読み(必殺がある時も同じ)
+    else if(s.hs){ res = V.evalActsHS(net, G, s, opt); }          // 必殺がからむ時は専用の読み(並べ替え済み)
     else if(sp.depth === 2){ res = V.evalActs2(net, G, s, opt); res.sort((a, b) => b.q2 - a.q2); }
     else { res = V.evalActs(net, G, s, opt); res.sort((a, b) => b.q - a.q); }
     if(id !== calcId) return;
