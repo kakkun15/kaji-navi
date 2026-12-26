@@ -12,4 +12,4 @@ $('setM').onclick = $('setClose').onclick;
 $('sizeSeg').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; cfg.size = SIZE_K[b.dataset.v] ? b.dataset.v : 'm'; saveCfg(); applySize(); renderSize(); renderPip(); requestAnimationFrame(fitFoot); });
 $('undo').onclick = () => { if(!hist.length){ toast('これ以上は戻せない'); return; } s = hist.pop(); const u = s._u; delete s._u; pend = null; critSw = null; save(); recalc(); toast('戻した: ' + u); };
 $('item').innerHTML = ITEM_ORDER.filter(k => GM.ITEMS[k]).map(k => `<option value="${k}">${GM.ITEMS[k].name}${W[k] ? '' : GM.ITEMS[k].T === 0 ? '(仮の計算)' : '(準備中)'}</option>`).join('');
-$('item').onchange = e => { ezForce = null; ez = null; ezLast = ''; ezEnd = ezBackd = false; setItem(e.target.value, false); ezIntro(); };
+$('item').onchange = e => { ezForce = null; ez = null; ezEnd = ezBackd = false; setItem(e.target.value, false); ezIntro(); };
