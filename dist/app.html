@@ -314,6 +314,7 @@ body.easy main{max-width:460px}
 .ec button:not([data-c]){cursor:default}
 .ec small{font-size:var(--M);color:var(--sub)}.ec b{font-size:calc(var(--L) * var(--k));font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
 .ec span{font-size:var(--S);font-weight:600;color:var(--sub);font-variant-numeric:tabular-nums}.ec em{display:inline-block;min-width:58px;text-align:right;font-style:normal;color:var(--ink)}.ec q{quotes:none;padding:3px 10px;border:1px solid var(--line);border-radius:6px;color:var(--ink)}
+.fwd{margin-top:8px}
 .ec .hit,.ec .cur{border-color:var(--accent);background:#33200f}.ec .hit{background:#5a2a08}.ec strong{display:inline-block;margin-right:8px;padding:1px 9px;border-radius:6px;background:var(--btn1);color:#fff;font-weight:800;white-space:nowrap}.ec .bad{border-color:var(--gold);background:#2c2612}.ec .bad small,.ec .bad b{color:var(--gold)}.ec .hit small,.ec .cur small{color:var(--accent)}
 .ec .off{opacity:.45}.ec .in b,.ec .in em{color:var(--good)}.ec .over b,.ec .over em{color:var(--amb)}.ec em.pv{color:var(--sub)!important}
 .ec b i{display:inline-block;width:3px;height:.8em;background:var(--accent);margin-left:3px;animation:blink2 1s steps(2) infinite}@keyframes blink2{50%{opacity:0}}
@@ -323,7 +324,7 @@ body.easy main{max-width:460px}
 .ey{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ey button{min-height:48px;font-size:var(--M);border:2px solid var(--accent)}
 .ebig{width:100%;min-height:44px;margin-top:8px;padding:4px 12px;font-size:var(--M)}
 .eh{display:block;margin:4px 0 0;min-height:44px;padding:4px 2px;border:0;background:transparent;box-shadow:none;color:var(--sub);font-size:var(--S);text-decoration:underline;text-underline-offset:4px}
-.ebig.fwd{display:flex;align-items:center;justify-content:center;gap:12px;border:2px solid var(--accent);color:var(--accent);background:transparent;font-size:var(--M);font-weight:800}.ebig.fwd small{font-size:var(--S);font-weight:500;color:var(--sub)}.ebig.fwd.wait,.ebig.fwd:disabled{border-color:var(--line);color:var(--sub);opacity:1}
+.ebig.fwd{min-height:48px;border:2px solid var(--accent);color:var(--accent);background:transparent;font-weight:800}.ebig.fwd:disabled{border-color:var(--line);color:var(--sub);opacity:1}
 .ec b u{margin-left:10px;font-size:var(--S);font-weight:600;color:var(--gold);text-decoration:none;vertical-align:middle}.ec b u.q{color:var(--sub)}
 .ex{display:flex;justify-content:space-between;margin-top:4px}.ebk{border:0;background:transparent;box-shadow:none;font-size:var(--S);color:var(--sub);padding:8px 2px}
 .em2{font-size:15px;color:var(--sub);text-align:center}
@@ -449,7 +450,7 @@ body.easy .sheet h2{font-size:18px;color:var(--ink)}
   <h2>使い方</h2>
   <div class="ezh">
     <p><i>1</i><span><b>技を使う</b>画面に出た技を、ゲームで使う</span></p>
-    <p><i>2</i><span><b>数値を写す</b>ゲームに出た数値を入力する。打ち終わると自動で次へ</span></p>
+    <p><i>2</i><span><b>数値を写す</b>ゲームに出た数値を入力して「決定」</span></p>
     <p><i>3</i><span><b>繰り返す</b>「仕上げる」が出たら完成</span></p>
   </div>
   <div class="row2"><button class="main" id="ezHok">始める</button></div>
@@ -3604,11 +3605,11 @@ function openAll(){
 }
 $('allClose').onclick = () => $('allM').classList.remove('show');
 $('allM').onclick = $('allClose').onclick;
-// ---- かんたん画面(ITEMS の easy の商材。いまは幽紋刀): 1画面に1つのことだけ。「① ゲームで この技を使う」→「② ゲームの数字を 1マスずつ うつす」→「③ これで あってる?」 ----
+// ---- かんたん画面(ITEMS の easy の商材。いまは幽紋刀): 1画面に1つのことだけ。「① ゲームで この技を使う」→「② ゲームの数字を うつして 決定」 ----
 // 値は電話と同じ数字キーで打つ。戻り・会心・何回当たったかは聞かず、GM.easyInfer が数字から逆算する。
 // 会心だったかで答えが変わる時だけ、はい/いいえ で聞く(1局に約1回。聞かないと 必殺なし 51.2% → 46.3%。1200局・種993)。
 // 外から startAct → commitReels と呼ばれた時(pend がある時)は、今までの帯(foot.js)がそのまま出る
-let ez = null;           // { key: 局面と手, a, X: 候補, order: 入れるマスの順, w: { マス: 値 }, cur, buf: 打ちかけの数字, err, ask }
+let ez = null;           // { key: 局面と手, a, X: 候補, order: 入れるマスの順, t: { マス: 打った数字の文字 }, cur, fresh: 次に打つ数字で上書きするか, ask, step: 1 技 / 2 数値 }
 let ezOld = [];          // 打ち終わった手の ez(「1つ前に もどる」で、入れた数字が残った「これで あってる?」の画面に戻すため)
 let ezForce = null;      // おすすめ以外の技を入れる時の手(「ちがう技を使った」)
 function easyOn(){ return !!G && !!G.def.easy && isBtn() && !pend; }
@@ -3617,7 +3618,7 @@ function ezOf(a){
   const k = ezKey(a); if(ez && ez.key === k) return ez;
   const X = mkPend(a); for(const p of X.per){ p.set = new Map(); for(const o of p.outs) p.set.set(o.w, (p.set.get(o.w) || 0) + o.p); }     // 出うる数字 → 確率
   const order = X.per.map(p => p.j).sort((x, y) => x - y).filter(i => !(X.fix && X.fix[i]));      // いつも 上 → 中 → 下
-  return (ez = { key: k, a, X, order, w: {}, cur: order[0], buf: '', err: null, ask: false, step: 1 });
+  return (ez = { key: k, a, X, order, t: {}, cur: order[0], fresh: false, ask: false, step: 1 });
 }
 // 数字を入れる手か(叩く手と、打った後に戻りが来る温度の手)
 // おすすめ以外の技(ezForce)は、決めた時の局面だけで有効。局面が変わったら(外から直された時など)忘れる
@@ -3626,31 +3627,31 @@ function ezSk(){ return [s.temp, s.F, s.v.join(','), hist.length].join('|'); }
 function ezSetForce(a){ ezForce = a; ezFk = ezSk(); }
 function ezNeedsNum(a){ return !a.t.hs && (a.t.area || onceAct(a)) && ezOf(a).order.length > 0; }
 function ezSet(j){ return ez.X.per.find(p => p.j === j).set; }
-function ezPut(w){
-  ez.w[ez.cur] = w; ez.buf = ''; ez.err = null;
-  const nx = ez.order.find(i => ez.w[i] === undefined);
-  if(nx !== undefined){ ez.cur = nx; ez.buf = (ez.part && ez.part[nx]) || ''; }
-  else { ez.step = 3; ezGuardOn(); }
-  render();
-}
-// ③ で「あってる」: 会心だったかで答えが変わる時だけ、もう1つ聞く
-function ezOkAll(){ if(GM.needCrit(G, s, ez.a, ezBoard())){ ez.ask = true; render(); } else ezCommit(null); }
-function ezBoard(){ const w = s.v.slice(); for(const j in ez.w) w[j] = ez.w[j]; return w; }
-// 数字キー。打ち終わりは自分で分かる(その数字がありえて、続きの桁がありえない時)ので「決定」は無い。直す時も動きは同じ。
-// ありえる = 確率が EZ_P 以上。最初のころの「17」と「171」(会心が4回続いた時だけ)は 17 で決める。
-// まず出ない数字は、画面を切り替えて聞かずに、その行を黄色くするだけ(数字キーは出たまま。次に打った数字で上書き)。本当にその数字なら「○○ のまま次へ」
+// 勝手に次の行へ飛ばさない(利用者の声: 急に飛ぶのが嫌・打ち間違いがだるい。ONS・GOV.UK も自動で次の欄へ送らない)。
+// 打った数字は、自分で「次へ」を押すまでその行に残る。最後の行では「次へ」が「決定」になる。3行と数字キーはずっと同じ画面にあり、どの行も押せば直せる
+// ありえる = 確率が EZ_P 以上
 const EZ_P = 2e-4;
-function ezMore(t){ return [...ezSet(ez.cur)].some(x => x[1] >= EZ_P && String(x[0]) !== t && String(x[0]).startsWith(t)); }
-function ezMin(){ return Math.min(...[...ezSet(ez.cur)].filter(x => x[1] >= EZ_P).map(x => String(x[0]).length)); }
-// 打っている途中の合図: 残りの桁数が決まっていれば「あと1桁」
-function ezRest(){ const t = ez.buf, L = new Set([...ezSet(ez.cur)].filter(x => x[1] >= EZ_P && String(x[0]) !== t && String(x[0]).startsWith(t)).map(x => String(x[0]).length - t.length)); return L.size === 1 ? `あと${[...L][0]}桁` : '続けて入力'; }
-function ezType(d){
-  if(ez.err !== null){ ez.err = null; ez.buf = ''; }
-  const t = ez.buf = (ez.buf + d).replace(/^0+(?=\d)/, '').slice(0, 3);
-  if(!ezMore(t)){ if((ezSet(ez.cur).get(+t) || 0) >= EZ_P){ ezPut(+t); return; } if(t.length >= ezMin()) ezBad(+t); }
-  render();
+function ezMore(t, j){ return [...ezSet(j)].some(x => x[1] >= EZ_P && String(x[0]) !== t && String(x[0]).startsWith(t)); }
+function ezMin(j){ return Math.min(...[...ezSet(j)].filter(x => x[1] >= EZ_P).map(x => String(x[0]).length)); }
+// 行の数字の様子: '' まだ / part 途中 / ok ありえる数字 / odd めったに出ない数字(進めはする)/ oddp めったに出ない数字の途中
+function ezState(j){
+  const t = ez.t[j] || ''; if(!t) return '';
+  if((ezSet(j).get(+t) || 0) >= EZ_P) return 'ok';
+  return ezMore(t, j) ? 'part' : t.length >= ezMin(j) ? 'odd' : 'oddp';
 }
-function ezBad(w){ ez.err = w; ez.errAt = Date.now(); }
+function ezFull(j){ const x = ezState(j); return x === 'ok' || x === 'odd'; }
+function ezNext(){ const k = ez.order.indexOf(ez.cur); return [...ez.order.slice(k + 1), ...ez.order.slice(0, k)].find(i => !ezFull(i)); }      // 次に入れる行。無ければ undefined(= 決定できる)
+function ezGo(j){ ez.step = 2; ez.cur = j; ez.fresh = !!ez.t[j] && ezFull(j); }
+function ezOkAll(){ if(!ez.order.every(ezFull)) return; if(GM.needCrit(G, s, ez.a, ezBoard())){ ez.ask = true; render(); } else ezCommit(null); }      // 会心だったかで答えが変わる時だけ、もう1つ聞く
+function ezBoard(){ const w = s.v.slice(); for(const j of ez.order) if(ezFull(j)) w[j] = +ez.t[j]; return w; }
+// 打っている途中の合図: 残りの桁数が決まっていれば「あと1桁」
+function ezRest(j){ const t = ez.t[j], L = new Set([...ezSet(j)].filter(x => x[1] >= EZ_P && String(x[0]) !== t && String(x[0]).startsWith(t)).map(x => String(x[0]).length - t.length)); return L.size === 1 ? `あと${[...L][0]}桁` : '続けて入力'; }
+// 直しに来た行と、3桁打ってめったに出ない数字になった行は、次に打つ数字で最初から打ち直し。ありえる数字が3桁入っていたら、余分な1打は無視する
+function ezType(d){
+  const j = ez.cur; let t = ez.t[j] || '';
+  if(ez.fresh || (t.length >= 3 && ezState(j) !== 'ok')) t = ''; else if(t.length >= 3) return;
+  ez.fresh = false; ez.t[j] = (t + d).replace(/^0+(?=\d)/, ''); render();
+}
 function ezCommit(crit){
   ezGuardOn();
   ezOld.push({ n: hist.length, ez }); if(ezOld.length > 30) ezOld.shift();
@@ -3669,14 +3670,9 @@ function ezDone(a, n){
   for(let k = 0; k < n; k++) GM.afterAct(G, s, a, null);
   s.ret = null; s.ezA = { id: a.t.id, tg: '' }; ez = null; ezForce = null; ezBackd = false; save(); recalc();
 }
-function ezBack(){          // もどる: 会心の質問 → あってる? → 1つ前のマス → 技の画面 → 1つ前の手
-  if(ez && ez.ask){ ez.ask = false; render(); return; }
-  if(ez && ez.step > 1){
-    if(ez.step === 2 && ez.order.every(i => ez.w[i] !== undefined)){ ez.step = 3; ez.buf = ''; ez.err = null; render(); return; }      // 直すのをやめる
-    const L = ez.order.filter(i => ez.w[i] !== undefined && i !== ez.cur), k = ez.order.indexOf(ez.cur), p = ez.step === 3 ? ez.order[ez.order.length - 1] : k > 0 && L.length ? ez.order[k - 1] : null;
-    if(p === null) ez.step = 1; else { ez.step = 2; ez.cur = p; }
-    ez.buf = ''; ez.err = null; render(); return;
-  }
+function ezBack(){          // もどる: 会心の質問 → 数値 → 技の画面 → 1つ前の手
+  if(ez && ez.ask){ ez.ask = false; ez.fresh = true; render(); return; }
+  if(ez && ez.step > 1){ ez.step = 1; render(); return; }
   if(ezEnd){ ezEnd = false; render(); return; }
   if(ezForce){ ezForce = null; ez = null; render(); return; }
   if(!hist.length){ ez = null; render(); return; }
@@ -3684,7 +3680,7 @@ function ezBack(){          // もどる: 会心の質問 → あってる? → 
   const h1 = s.hs === 1;
   s = hist.pop(); delete s._u; if(h1 && !s.hs && !s.ezHu) s.hs = 1;      // 伝えてある「ひっさつ」は、数値を直しに戻っても消さない(ゲームでは出たままなので)
   pend = null; critSw = null; ez = null; ezBackd = true;
-  if(o){ o.key = ezKey(o.a); o.step = 3; o.back = true; o.ask = false; o.err = null; o.buf = ''; ez = o; ezSetForce(o.a); }        // 数字を入れた手なら、入れた数字を残したまま見せる
+  if(o){ o.key = ezKey(o.a); o.ask = false; ez = o; ezGo(o.order[o.order.length - 1]); ezSetForce(o.a); }        // 数字を入れた手なら、入れた数字を残したまま見せる
   save(); recalc();
 }
 let ezEnd = false;         // 仕上げた後の「おつかれさま」
@@ -3699,11 +3695,12 @@ function ezCritMay(a){
 function ezRows(a, num){
   const st = num ? ez.step : 1;
   return `<div class="ec">${G.active.map(i => {
-    const z = G.cells[i], v = s.v[i], inp = st > 1 && ez.order.includes(i), cur = st === 2 && !ez.ask && ez.cur === i, done = inp && ez.w[i] !== undefined, w = done ? ez.w[i] : v;
-    const hit = st === 1 && !!a && a.t.area && !isRand(a) && a.tg.includes(i);
-    const cls = [cur ? (ez.err !== null ? 'cur bad' : 'cur') : '', done && !cur ? 'ok' : '', hit ? 'hit' : '', st > 1 && !inp ? 'off' : '', w > z[1] ? 'over' : w >= z[0] ? 'in' : ''].join(' ');
-    const val = cur ? (ez.err !== null ? ez.err : ez.buf) + '<i></i>' + (ez.err !== null ? '<u>めったに出ない数値</u>' : ez.buf ? `<u>${ezRest()}</u>` : onceAct(ez.a) && !isRand(ez.a) && !ez.a.tg.includes(i) ? '<u class="q">減る場合あり</u>' : '') : inp && !done ? '' : w + (done && w < v ? '<u class="q">減少は正常</u>' : '');
-    const sub = st === 3 && done && !ez.ask ? '<q>修正</q>' : cur && ez.err !== null ? '' : inp ? `前 ${v}` : w > z[1] ? `超過 ${w - z[1]}` : w >= z[0] ? '到達' : `あと ${z[0] - w}`;
+    const z = G.cells[i], v = s.v[i], inp = st > 1 && ez.order.includes(i), cur = inp && !ez.ask && ez.cur === i, x = inp ? ezState(i) : '', odd = x === 'odd' || x === 'oddp', full = x === 'ok' || x === 'odd', w = full ? +ez.t[i] : v;
+    const hit = st === 1 && !!a && a.t.area && !isRand(a) && a.tg.includes(i), show = !inp || full;
+    const cls = [cur ? 'cur' : '', odd ? 'bad' : '', hit ? 'hit' : '', st > 1 && !inp ? 'off' : '', !show ? '' : w > z[1] ? 'over' : w >= z[0] ? 'in' : ''].join(' ');
+    const tip = !inp ? '' : odd ? '<u>めったに出ない数値</u>' : x === 'part' ? `<u>${ezRest(i)}</u>` : full && w < v ? '<u class="q">減少は正常</u>' : !x && cur && onceAct(ez.a) && !isRand(ez.a) && !ez.a.tg.includes(i) ? '<u class="q">減る場合あり</u>' : '';
+    const val = (inp ? ez.t[i] || '' : w) + (cur ? '<i></i>' : '') + tip;
+    const sub = inp ? (odd ? '' : full && !cur && !ez.ask ? '<q>修正</q>' : `前 ${v}`) : w > z[1] ? `超過 ${w - z[1]}` : w >= z[0] ? '到達' : `あと ${z[0] - w}`;
     return `<button type="button" ${inp ? `data-c="${i}"` : 'tabindex="-1"'} data-i="${i}" class="${cls}"><small>${posName(i)}</small><b>${val}</b><span>${hit ? `<strong>${a.t.name}</strong>` : ''}<em class="${inp ? 'pv' : ''}">${sub}</em></span></button>`;
   }).join('')}</div>`;
 }
@@ -3740,8 +3737,7 @@ function renderEasy(){
   document.querySelector('main').style.paddingBottom = '16px'; queueMicrotask(renderPip);
   const wait = busy || !qs, a = wait ? null : ezForce || qs[0].a, num = !!a && ezNeedsNum(a);
   document.body.classList.toggle('eznum', num && ez.step > 1);
-  const st = num ? ez.step : 1, k0 = num ? ez.order.indexOf(ez.cur) : 0;
-  const nmQ = i => `「${posName(i)}」へ戻る`, edit = num && st === 2 && ez.order.every(i => ez.w[i] !== undefined);
+  const st = num ? ez.step : 1;
   const q = !wait && qs[0] ? (qs[0].q2 !== undefined ? qs[0].q2 : qs[0].q) : null;
   const main = (k, t, x) => `<button type="button" class="main" data-e="${k}"${x || ''}>${t}</button>`, sub = (k, t) => `<button type="button" class="ebig" data-e="${k}">${t}</button>`;
   const keys = v => `<div class="ek">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `<button type="button" data-d="${k}">${k}</button>`).join('')}<button type="button" class="s" data-e="back">1字消す</button><button type="button" data-d="0">0</button><button type="button" class="s" data-e="same">前と同じ<br>${v}</button></div>`;
@@ -3750,14 +3746,10 @@ function renderEasy(){
   let name = '', side = '', body = '';
   if(wait) name = '計算中';
   else if(num && ez.ask){ name = '会心は出た?'; body = `<div class="ey"><button type="button" data-e="yes">会心が出た</button><button type="button" data-e="no">出ていない</button></div>` + sub('dk', 'わからない(次へ)'); }
-  else if(num && ez.step === 3){
-    name = 'ゲームと同じか確認'; body = main('okall', '合っている');
-  } else if(num && ez.step === 2){
-    const j = ez.cur;
-    const nx = ez.order.find(i => i !== j && ez.w[i] === undefined), to = nx === undefined ? '確認' : posName(nx), bad = ez.err !== null;
+  else if(st === 2){
+    const j = ez.cur, nx = ezNext(), off = ezFull(j) ? '' : ' disabled';
     name = `「${posName(j)}」の数値を入力`;
-    body = keys(s.v[j]) + (bad ? `<button type="button" class="ebig fwd wait" data-e="force">${ez.err} のまま次へ<small>ゲームと同じなら押す</small></button>`
-      : `<button type="button" class="ebig fwd${ez.buf && ezMore(ez.buf) ? ' wait' : ''}" data-e="fwd"${ez.buf || ez.w[j] !== undefined ? '' : ' disabled'}>次へ:${to}${ezOld.length ? '' : '<small>打ち終わると、自動で進む</small>'}</button>`);
+    body = keys(s.v[j]) + `<button type="button" class="${nx === undefined ? 'main' : 'ebig'} fwd" data-e="${nx === undefined ? 'okall' : 'fwd'}"${off}>${nx === undefined ? '決定' : `次へ:${posName(nx)}`}</button>`;
   } else if(a){
     const n = !a.t.area && !a.t.hs && !ezForce && !onceAct(a) ? Math.max(1, ezChain(a)) : 1, pa = s.ezA, same = pa && pa.id === a.t.id ? (pa.tg === a.tg.join() ? 2 : 1) : 0;
     name = a.t.name + (n > 1 ? `<span>${n}回</span>` : ''); 
@@ -3766,7 +3758,7 @@ function renderEasy(){
     body = main(num ? 'next' : 'done', n > 1 ? `${n}回使った` : '使った', ` data-n="${n}"`) + (was ? `<button type="button" class="eh" data-e="was">${was}を使った</button>` : ezBackd ? '<p class="eh2">もう使ったなら、そのまま「使った」</p>' : '');
   } else if(ezEnd){ name = '完了'; side = 'お疲れさまでした'; body = sub('new', '次を打つ'); }
   else { name = '仕上げる'; side = 'ゲームで選ぶ'; body = main('end', '仕上げた'); }
-  const back = wait || (st === 1 && !hist.length && !ezEnd) ? '<span></span>' : `<button type="button" class="ebk" data-e="undo">← ${num && ez.ask ? '戻る' : edit ? '修正をやめる' : st === 3 ? nmQ(ez.order[ez.order.length - 1]) : st === 2 ? (k0 > 0 ? nmQ(ez.order[k0 - 1]) : '技へ戻る') : ezOld.length && ezOld[ezOld.length - 1].n === hist.length - 1 ? '直前の数値を修正' : '一手戻る'}</button>`;
+  const back = wait || (st === 1 && !hist.length && !ezEnd) ? '<span></span>' : `<button type="button" class="ebk" data-e="undo">← ${num && ez.ask ? '戻る' : st === 2 ? '技へ戻る' : ezOld.length && ezOld[ezOld.length - 1].n === hist.length - 1 ? '直前の数値を修正' : '一手戻る'}</button>`;
   // 数値を入れている間は、ゲームではもう技を使った後なので、温度・集中力も使った後の値を出す(ゲームと同じ数字にする)
   const aft = num && st > 1, T = aft ? s.temp + ez.a.t.dT : s.temp, F = aft ? s.F - GM.costOf(G, s, ez.a.t) : s.F;
   const h = `<div class="ebs"><span>温度 <b>${T}</b></span><span>集中力 <b>${F}</b></span><span>大成功 <b>${q === null ? '—' : pct(q)}</b></span></div>`
@@ -3786,21 +3778,12 @@ $('ez').addEventListener('click', e => {
   if(b.dataset.d !== undefined){ ezType(b.dataset.d); return; }
   const a = ezForce || (qs && qs[0] && qs[0].a);
   switch(b.dataset.e){
-    case 'next': ez.step = Object.keys(ez.w).length === ez.order.length ? 3 : 2; ezGuardOn(); render(); break;
+    case 'next': ezGo(ez.order.find(i => !ezFull(i)) ?? ez.order[ez.order.length - 1]); ezGuardOn(); render(); break;
     case 'done': ezDone(a, +b.dataset.n || 1); break;
-    case 'same': if(ezSet(ez.cur).has(s.v[ez.cur])) ezPut(s.v[ez.cur]); else { ez.buf = ''; ezBad(s.v[ez.cur]); render(); } break;
-    case 'force': if(window.__ezNoGuard || Date.now() - ez.errAt > 600) ezPut(ez.err); break;       // 「次へ」の二度押しで通さない
+    case 'same': ez.t[ez.cur] = String(s.v[ez.cur]); ez.fresh = true; render(); break;
+    case 'back': ez.t[ez.cur] = (ez.t[ez.cur] || '').slice(0, -1); ez.fresh = false; render(); break;      // 1字消す(その行の中だけ)
+    case 'fwd': { const nx = ezNext(); if(ezFull(ez.cur) && nx !== undefined){ ezGo(nx); render(); } break; }
     case 'okall': ezOkAll(); break;
-    case 'back': {        // 1字消す。打ち終わって次の行に進んだ後でも、前の行に戻って最後の1字を消す
-      const k = ez.order.indexOf(ez.cur), p = ez.order[k - 1];
-      if(ez.err !== null){ ez.buf = String(ez.err).slice(0, -1); ez.err = null; }
-      else if(ez.buf) ez.buf = ez.buf.slice(0, -1);
-      else if(ez.w[ez.cur] !== undefined){ ez.buf = String(ez.w[ez.cur]).slice(0, -1); delete ez.w[ez.cur]; }
-      else if(k > 0 && ez.w[p] !== undefined){ ez.buf = String(ez.w[p]).slice(0, -1); delete ez.w[p]; ez.cur = p; }
-      render(); break; }
-    case 'fwd': {         // 次へ: 打った数値で進む(出そうにない数値なら確かめる)。打っていなければ、入れ終わっている行だけ進める
-      if(!ez.buf){ if(ez.w[ez.cur] !== undefined) ezPut(ez.w[ez.cur]); break; }
-      const w = +ez.buf; if((ezSet(ez.cur).get(w) || 0) >= EZ_P) ezPut(w); else { ezBad(w); render(); } break; }
     case 'yes': ezCommit(true); break;
     case 'no': ezCommit(false); break;
     case 'dk': ezCommit(null); break;
@@ -3815,20 +3798,19 @@ $('ez').addEventListener('click', e => {
 function ezRowFix(i){
   if(busy || ezEnd || (ez && ez.ask)) return;
   const o = !(ez && ez.step > 1) && ezOld.length && ezOld[ezOld.length - 1].n === hist.length - 1 ? ezOld[ezOld.length - 1].ez : null;
-  if(o && o.order.includes(i)){ ezBack(); ez.step = 2; ez.cur = i; ez.buf = ''; return; }
+  if(o && o.order.includes(i)){ ezBack(); ezGo(i); render(); return; }
   if(ez && ez.step > 1) return;
   $('ezFix').onclick(); ezFx.cur = String(i); ezFixRender();
 }
 // 数字を入れる画面の「上・中・下」を押したら、そのマスを入れる番にする
 function ezTapCell(i){
-  if(!ez || ez.ask || !ez.order.includes(i) || (ez.step === 2 && ez.cur === i)) return;
-  (ez.part = ez.part || {})[ez.cur] = ez.step === 2 && ez.err === null ? ez.buf : '';        // 打ちかけの数字は覚えておく
-  ez.step = 2; ez.cur = i; ez.buf = ez.w[i] === undefined ? ez.part[i] || '' : ''; ez.err = null; render();
+  if(!ez || ez.ask || !ez.order.includes(i) || ez.cur === i) return;
+  ezGo(i); render();
 }
 // 「こまった?」のシート
 $('ezM').onclick = $('ezClose').onclick = () => $('ezM').classList.remove('show');
 $('ezOther').onclick = () => { $('ezM').classList.remove('show'); ezPick(null); };
-function ezUsed(a){ $('ezO').classList.remove('show'); ez = null; if(ezNeedsNum(a)){ ezSetForce(a); ez.step = 2; render(); } else ezDone(a, 1); }
+function ezUsed(a){ $('ezO').classList.remove('show'); ez = null; if(ezNeedsNum(a)){ ezSetForce(a); ezGo(ez.order[0]); render(); } else ezDone(a, 1); }
 function ezPick(id){
   const L = GM.legalActs(G, s), M = id ? L.filter(a => a.t.id === id) : null;
   if(M && M.length === 1){ ezUsed(M[0]); return; }
