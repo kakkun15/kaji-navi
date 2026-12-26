@@ -12,6 +12,11 @@ function seeded(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t 
 const [item, ITERS = 30, GAMES = 400, SAMPLED = 3000, SEED = 1, INIT] = process.argv.slice(2).map((x, i) => i === 0 || i === 5 ? x : +x);
 const CFG = { item, level: +(process.env.LEVEL || 75), hammer: 'hikari', star: 3, focus: +(process.env.FOCUS || 242) };
 const LR_MUL = +(process.env.LR || 1);
+// MIDARE=1: みだれ打ちを使わない商材(ひだね)でも、使わせて学ぶ
+if (process.env.MIDARE === '1') GAME.ITEMS[item].midare = true;
+// MUT=割合・MUTS=強さ(突然変異): その割合の局は、1局まるごと技の好みを変えて打つ(技ごとの足し引きを局の始めに引く)。
+// 1手ずつの寄り道(eps)では行けない「違う流れ」の局面を見せるため。寄り道した手の前では目標のつながりを切るので、変な手の結果で見込みは汚れない
+const MUT = +(process.env.MUT || 0), MUTS = +(process.env.MUTS || 0.03);
 const G = GAME.setup(CFG);
 if (process.env.RET) G.def.ret = process.env.RET;
 const OVERS = +(process.env.OVERS || 0);
@@ -43,9 +48,10 @@ function load(file) { const j = JSON.parse(fs.readFileSync(file)); return { size
 const randIdeal = r => G.cells.map(z => z ? z[0] + Math.floor(r() * (z[1] - z[0] + 1)) : null);
 
 // ---- 手を選ぶ ----
-function choose(qs, eps, r) {
+function choose(qs, eps, r, gene) {
   let best = qs[0];
   for (const x of qs) if (x.q > best.q) best = x;
+  if (gene) { let m = best, mv = -1; for (const x of qs) { const v = x.q + (x.a ? gene[x.a.t.id] || 0 : 0); if (v > mv) { mv = v; m = x; } } return { pick: m, best }; }
   if (eps > 0 && r() < eps) {
     const top = qs.slice().sort((a, b) => b.q - a.q).slice(0, 5);
     return { pick: top[Math.floor(r() * top.length)], best };
@@ -60,10 +66,12 @@ function playGame(r, eps, collect, hsMode) {
   let charge = hsMode === 'mid'; if (HS && !hsMode) { const u = r(); if (u < 0.2) s.hs = 1; else charge = u < 0.7; }
   const opt = { K: 12, rnd: r, buf: new Float32Array(D) };
   const traj = [];
+  let gene = null;
+  if (collect && MUT && r() < MUT) { gene = {}; for (const a of G.acts) if (!(a.t.id in gene)) gene[a.t.id] = MUTS * Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r()); }
   for (let step = 0; step < 80; step++) {
     if (s.dead) break;
     const qs = V.evalActs(net, G, s, opt);
-    const { pick, best } = choose(qs, eps, r);
+    const { pick, best } = choose(qs, eps, r, gene);
     if (collect) traj.push({ f: V.features(G, s, null, net.ver), q: best.q, greedy: pick === best });
     if (!pick.a) break;                          // やめる
     GAME.play(G, s, pick.a, ideal, r);

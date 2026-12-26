@@ -1303,6 +1303,16 @@ function featLen(G, ver) { return ver === 4 ? featLen(G, 2) + 2 : ver === 1 ? G.
   // 当たり方の組(3マスなら15組)は全部数え、組ごとに opt.KR 回(既定2)だけ伸び・会心を引く。lo〜hi は組の番号の範囲(手分け用)
   function randSum(G, s, a, opt, KR, fn, lo, hi) {
     const L = GAME.randPats(G); let sum = 0, wsum = 0;
+    // マスが多い商材(6マスなら126組)は全部は数えず、opt.KRS 回(既定24)当たり方ごと引く。超えた割合に罰を掛ける(1手読みの全部の時だけ)
+    if (L.length > 40 && lo === undefined) {
+      const N = opt.KRS || 24; let dead = 0;
+      for (let k = 0; k < N; k++) {
+        const s2 = GAME.cloneState(s);
+        GAME.randHits(G, s2, a, null, opt.rnd, null);
+        if (s2.dead) dead++; else { GAME.afterAct(G, s2, a, null); sum += fn(s2) / N; }
+      }
+      return { sum: sum - (opt.overPen || 0) * dead / N, wsum: 1, pen: 0 };
+    }
     for (let k = lo || 0; k < Math.min(L.length, hi === undefined ? L.length : hi); k++) {
       const { seq, p } = L[k]; wsum += p;
       for (let r = 0; r < KR; r++) {
