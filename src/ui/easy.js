@@ -89,8 +89,8 @@ function ezCritMay(a){
   if(!a.t.area || isRand(a) || s.hs === 2) return false;
   return a.tg.some(j => { const { rs, cr } = GM.hitParams(G, s, a.t, j), o = GM.massOutcomes(G.cells[j], s.v[j], s.bel[j], rs, cr), n = new Set(o.filter(x => !x.crit).map(x => x.w)); return o.some(x => x.crit && x.w >= G.cells[j][0] && n.has(x.w)); });
 }
-// 場所は盤面で伝える(叩く行に技の名前が付く)。行で伝えられない技だけ、ここに書く
-function ezWhere(a){ return a.t.hs ? 'ゲームのひっさつ' : isRand(a) ? '段は選ばない' : ''; }
+// 場所は盤面で伝える(叩く行に技の名前が付く)。ひっさつだけ、ここに書く。みだれ打ちは選べないので何も書かない
+function ezWhere(a){ return a.t.hs ? 'ゲームのひっさつ' : ''; }
 let ezLast = '';         // 直前にしたこと(盤面を見ても分からない事だけ出す: 必殺・数値の修正)
 // 盤面: ゲームと同じ並びの3行。いつも同じ場所にあり、叩くマスが光り、数字もここに直接入る
 function ezRows(a, num){
