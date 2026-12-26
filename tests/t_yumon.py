@@ -82,8 +82,17 @@ with sync_playwright() as p:
         # 二度押しで確認を素通りしない
         pg.evaluate("__navi.mut(s => { s.temp = 1950; s.v = [100,null,90,null,100,null]; })"); idle(pg); pg.click('#ez .main'); key(pg, 100, 100); key(pg, 90, 90); pg.click('#ez [data-d="1"]'); pg.click('#ez [data-d="4"]'); pg.evaluate("window.__ezNoGuard = 0")
         r0 = pg.locator('#ez [data-d="3"]').bounding_box(); X, Y = r0['x'] + r0['width'] / 2, r0['y'] + r0['height'] / 2; pg.touchscreen.tap(X, Y); pg.wait_for_timeout(100); pg.touchscreen.tap(X, Y); pg.wait_for_timeout(600); pg.touchscreen.tap(X, Y); pg.wait_for_timeout(150)
-        kb = pg.evaluate("(() => { const k = document.querySelector('#ez .ek').getBoundingClientRect(), o = document.querySelector('#ez .eok2').getBoundingClientRect(); return o.top - k.bottom; })()"); chk(f'[{tag}] 確認のボタンは数字キーと重ならない {kb:.0f}', kb >= 4)
-        chk(f'[{tag}] 二度押しで確認を素通りしない', pg.evaluate(STEP) == 'ok' and pg.evaluate('__navi.s.temp') == 1950); pg.wait_for_timeout(300); pg.click('#ez [data-e=okall]'); idle(pg); chk(f'[{tag}] 少し待てば押せる', pg.evaluate('__navi.s.temp') == 1900); pg.wait_for_timeout(450); pg.evaluate("window.__ezNoGuard = 1")
+        gap = pg.evaluate("document.querySelector('#ez [data-e=okall]').getBoundingClientRect().top - document.querySelector('#ez .ec').getBoundingClientRect().bottom"); chk(f'[{tag}] 確認のボタンは盤面のすぐ下 {gap:.0f}', 0 <= gap < 20)
+        chk(f'[{tag}] 二度押しで確認を素通りしない', pg.evaluate(STEP) == 'ok' and pg.evaluate('__navi.s.temp') == 1950); 
+        for d in '123456789':      # 最後の数字がどのキーでも、ゆっくりの二度押し(0.6秒)で確認・戻る・困った時に当たらない
+            pg.wait_for_timeout(750); pg.click('#ez .ec [data-c="4"]'); q = pg.locator(f'#ez [data-d="{d}"]').bounding_box(); X, Y = q['x'] + q['width'] / 2, q['y'] + q['height'] / 2; pg.wait_for_timeout(450)
+            for ten in '12345':      # その数字で終わる、出うる数値を探す
+                pg.click('#ez [data-d="1"]'); pg.click(f'#ez [data-d="{ten}"]'); pg.touchscreen.tap(X, Y); pg.wait_for_timeout(50)
+                if pg.evaluate(STEP) == 'ok': break
+            pg.wait_for_timeout(500); pg.touchscreen.tap(X, Y); pg.wait_for_timeout(80)
+            if pg.evaluate(STEP) != 'ok' or pg.evaluate('__navi.s.temp') != 1950 or pg.is_visible('#ezM'): chk(f'[{tag}] {d} の二度押し {pg.evaluate(STEP)}', False); break
+        else: chk(f'[{tag}] どの数字キーの二度押しでも素通りしない', True)
+        pg.wait_for_timeout(750); pg.click('#ez [data-e=okall]'); idle(pg); chk(f'[{tag}] 少し待てば押せる', pg.evaluate('__navi.s.temp') == 1900); pg.wait_for_timeout(450); pg.evaluate("window.__ezNoGuard = 1")
         # まず出ない数字(会心が4回続いた時だけの 171)は「ほんとに?」と聞く。17 は止まらずに進む
         pg.evaluate("__navi.mut(s => { s.temp = 1950; s.v = [0,null,0,null,0,null]; s.F = 220; s.hs = 0; })"); idle(pg); pg.click('#ez .main'); key(pg, 17, 0); chk(f'[{tag}] 17 で次へ進む', pg.evaluate(CUR) == 2)
         pg.click('#ez [data-c="0"]'); key(pg, 17, 0); chk(f'[{tag}] 直す時も 17 で進む', pg.evaluate(CUR) == 2)

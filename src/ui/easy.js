@@ -123,6 +123,13 @@ $('ezHsB').onclick = () => { if(easyOn()) ezHsSet(s.hs ? 0 : 1); };
 let ezGuard = 0;
 function ezGuardOn(){ ezGuard = window.__ezNoGuard ? 0 : Date.now() + 400; }
 let ezScene = '';
+// 時間だけでは、ゆっくりの二度押しが通る。画面が変わった直後(0.7秒)に、前と同じ場所(40px 以内)を押したら無視する。数字キーどうしの連打は通す
+let ezTap = null;        // 最後に押した所 { x, y, t, sc: その時の画面 }
+function ezTwice(e, b){
+  const n = Date.now(), p = ezTap;
+  if(!window.__ezNoGuard && p && p.sc !== ezScene && n - p.t < 700 && !b.closest('.ek') && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 40){ p.t = n; return true; }
+  ezTap = { x: e.clientX, y: e.clientY, t: n, sc: ezScene }; return false;
+}
 function renderEasy(){
   const e = $('ez'), on = easyOn() && !s.dead;
   document.body.classList.toggle('easy', on); e.hidden = !on; ezHsRender(on); if(!on){ document.body.classList.remove('eznum'); return; }
@@ -134,21 +141,20 @@ function renderEasy(){
   const nmQ = i => `「${posName(i)}」へ戻る`, edit = num && st === 2 && ez.order.every(i => ez.w[i] !== undefined);
   const q = !wait && qs[0] ? (qs[0].q2 !== undefined ? qs[0].q2 : qs[0].q) : null;
   const main = (k, t, x) => `<button type="button" class="main" data-e="${k}"${x || ''}>${t}</button>`, sub = (k, t) => `<button type="button" class="ebig" data-e="${k}">${t}</button>`;
-  // 数字キー。確認の画面でも同じ場所に残す(off: 場所だけ空けて、何をするかを書く)。確認のボタンはキーの下に出すので、最後の数字を何度押しても当たらない
-  const keys = (off, v) => { const d = off ? ' disabled' : ''; return `<div class="ek${off ? ' off' : ''}">${off ? '<p><small>違う数値は押して修正</small></p>' : ''}${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `<button type="button" data-d="${k}"${d}>${k}</button>`).join('')}<button type="button" class="s" data-e="back"${d}>1字消す</button><button type="button" data-d="0"${d}>0</button><button type="button" class="s" data-e="same"${d}>前と同じ<br>${v}</button></div>`; };
+  const keys = v => `<div class="ek">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `<button type="button" data-d="${k}">${k}</button>`).join('')}<button type="button" class="s" data-e="back">1字消す</button><button type="button" data-d="0">0</button><button type="button" class="s" data-e="same">前と同じ<br>${v}</button></div>`;
   // 上から: 計器の行 → 見出し(何をするか)→ 盤面 → 押す物。どの画面でも並びと場所は同じ
   let top = '', name = '', note = '', body = '';
   if(wait) name = '計算中';
   else if(num && ez.ask){ top = '確認'; name = '会心は出た?'; body = `<div class="ey"><button type="button" data-e="yes">会心が出た</button><button type="button" data-e="no">出ていない</button></div>` + sub('dk', 'わからない(次へ)'); }
   else if(num && ez.step === 3){
     const dn = ez.order.filter(i => ez.w[i] < s.v[i]);
-    top = `${ez.a.t.name}の後`; name = 'ゲームと同じか確認'; note = dn.length ? `「${dn.map(i => posName(i)).join('・')}」の減少は問題なし` : ''; body = keys(true, s.v[ez.order[ez.order.length - 1]]) + `<div class="eok2">${main('okall', '合っている')}</div>`;
+    top = dn.length ? `「${dn.map(i => posName(i)).join('・')}」の減少は問題なし` : `${ez.a.t.name}の後`; name = 'ゲームと同じか確認'; note = '違う数値は押して修正'; body = main('okall', '合っている');
   } else if(num && ez.step === 2){
     const j = ez.cur;
     const nx = ez.order.find(i => i !== j && ez.w[i] === undefined), to = nx === undefined ? '確認' : posName(nx), bad = ez.err !== null;
     top = `${ez.a.t.name}の後`; name = `「${posName(j)}」の数値を入力`;
     note = bad ? '<u>めったに出ない数値</u>' : onceAct(ez.a) && ez.order.length > ez.a.tg.length ? 'ほかの段も減っている場合あり' : '';
-    body = keys(false, s.v[j]) + (bad ? `<button type="button" class="ebig fwd wait" data-e="force">${ez.err} のまま次へ<small>ゲームと同じなら押す</small></button>`
+    body = keys(s.v[j]) + (bad ? `<button type="button" class="ebig fwd wait" data-e="force">${ez.err} のまま次へ<small>ゲームと同じなら押す</small></button>`
       : `<button type="button" class="ebig fwd${ez.buf && ezMore(ez.buf) ? ' wait' : ''}" data-e="fwd"${ez.buf || ez.w[j] !== undefined ? '' : ' disabled'}>次へ:${to}${ezOld.length ? '' : '<small>打ち終わると、自動で進む</small>'}</button>`);
   } else if(a){
     const n = !a.t.area && !a.t.hs && !ezForce && !onceAct(a) ? Math.max(1, ezChain(a)) : 1, pa = s.ezA, same = pa && pa.id === a.t.id ? (pa.tg === a.tg.join() ? 2 : 1) : 0;
@@ -173,7 +179,7 @@ function renderEasy(){
 let ezCh = { key: '', n: 1 };
 function ezChain(a){ const k = ezKey(a); if(ezCh.key !== k){ let n = 1; try{ n = calcChain(a); }catch(e){} let T = s.temp; for(let i = 1; i <= n; i++){ T += a.t.dT; if(T % 200 === 0 && retCell(s.v) >= 0){ n = Math.max(1, i - 1); break; } } ezCh = { key: k, n }; } return ezCh.n; }
 $('ez').addEventListener('click', e => {
-  const b = e.target.closest('button'); if(!b || !easyOn() || Date.now() < ezGuard) return;
+  const b = e.target.closest('button'); if(!b || !easyOn() || ezTwice(e, b) || Date.now() < ezGuard) return;
   if(b.dataset.c !== undefined){ ezTapCell(+b.dataset.c); return; }
   if(b.dataset.i !== undefined){ ezRowFix(+b.dataset.i); return; }
   if(b.dataset.d !== undefined){ ezType(b.dataset.d); return; }
