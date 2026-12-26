@@ -32,7 +32,7 @@ function ezOkAll(){ if(GM.needCrit(G, s, ez.a, ezBoard())){ ez.ask = true; rende
 function ezBoard(){ const w = s.v.slice(); for(const j in ez.w) w[j] = ez.w[j]; return w; }
 // 数字キー。打ち終わりは自分で分かる(その数字がありえて、続きの桁がありえない時)ので「決定」は無い。直す時も動きは同じ。
 // ありえる = 確率が EZ_P 以上。最初のころの「17」と「171」(会心が4回続いた時だけ)は 17 で決める。
-// まず出ない数字は、画面を切り替えて聞かずに、その行を赤くするだけ(数字キーは出たまま。次に打った数字で上書き)。本当にその数字なら「○○ のまま次へ」
+// まず出ない数字は、画面を切り替えて聞かずに、その行を黄色くするだけ(数字キーは出たまま。次に打った数字で上書き)。本当にその数字なら「○○ のまま次へ」
 const EZ_P = 2e-4;
 function ezMore(t){ return [...ezSet(ez.cur)].some(x => x[1] >= EZ_P && String(x[0]) !== t && String(x[0]).startsWith(t)); }
 function ezMin(){ return Math.min(...[...ezSet(ez.cur)].filter(x => x[1] >= EZ_P).map(x => String(x[0]).length)); }
@@ -147,7 +147,7 @@ function renderEasy(){
     const j = ez.cur;
     const nx = ez.order.find(i => i !== j && ez.w[i] === undefined), to = nx === undefined ? '確認' : posName(nx), bad = ez.err !== null;
     top = `${ez.a.t.name}の後`; name = `「${posName(j)}」の数値を入力`;
-    note = bad ? '<u class="bad">出ないはずの数値。そのまま打ち直せます</u>' : onceAct(ez.a) && ez.order.length > ez.a.tg.length ? 'ほかの段も、減っている場合があります' : '';
+    note = bad ? '<u>この技では出ない数値</u>' : onceAct(ez.a) && ez.order.length > ez.a.tg.length ? 'ほかの段も、減っている場合があります' : '';
     body = keys(false, s.v[j]) + (bad ? `<button type="button" class="ebig fwd wait" data-e="force">${ez.err} のまま次へ<small>本当にこの数値の時だけ</small></button>`
       : `<button type="button" class="ebig fwd${ez.buf && ezMore(ez.buf) ? ' wait' : ''}" data-e="fwd"${ez.buf || ez.w[j] !== undefined ? '' : ' disabled'}>次へ:${to}<small>打ち終わると、自動で進みます</small></button>`);
   } else if(a){
