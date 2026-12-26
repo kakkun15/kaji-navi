@@ -292,37 +292,36 @@ body.easy .foot, body.easy .stats, body.easy #hsRow, body.easy #msg, body.easy #
 body.easy .top{margin-bottom:8px;justify-content:space-between;flex-wrap:nowrap} body.easy .top select{flex:0 1 auto;width:auto;padding-right:26px}
 #ezHsB{margin:0;min-height:44px;padding:4px 12px;font-size:14px}#ezHsB[aria-checked="true"]{background:#3b1a30}#ezHsB:disabled{opacity:1}
 body.easy main{max-width:460px}
-.ebs{display:flex;justify-content:space-between;font-size:14px;color:var(--sub);padding:0 2px 4px}.ebs b{color:var(--ink);font-size:17px;font-variant-numeric:tabular-nums}
-.es{display:flex;flex-direction:column;justify-content:center;min-height:88px;text-align:center;padding:0 0 6px}
-.es small{font-size:14px;color:var(--sub);line-height:1.3}
-.es .en{font-size:calc(27px * var(--k));font-weight:800;line-height:1.25;white-space:nowrap}.es .en span{margin-left:10px;color:var(--accent)}
-body.eznum .es .en{font-size:22px}
-.es .ew{font-size:15px;color:var(--sub);line-height:1.4;min-height:1.4em}.es .ew u{text-decoration:none;color:var(--gold);font-weight:700}
+/* 文字の大きさは3つだけ: --L 見出し・数値・数字キー / --M 押す物・段の名前 / --S 説明。見出しは1行だけ、盤面と左を揃える */
+#ez,#ezF{--L:26px;--M:17px;--S:14px}
+.ebs{display:flex;justify-content:space-between;font-size:var(--S);color:var(--sub);padding:0 2px}.ebs b{color:var(--ink);font-size:var(--M);font-variant-numeric:tabular-nums}
+.es{display:flex;align-items:baseline;justify-content:space-between;gap:12px;height:58px;padding:16px 2px 0;white-space:nowrap;line-height:1.25}
+.es .en{font-size:var(--L);font-weight:800}.es .en span{margin-left:10px;color:var(--accent)}
+.es small{font-size:var(--S);color:var(--sub)}.es small u{text-decoration:none;color:var(--gold);font-weight:700}
+.eh2{margin:10px 2px 0;font-size:var(--S);color:var(--sub)}
 .ec{display:grid;gap:4px;margin-bottom:8px}
 .ec button{display:grid;grid-template-columns:34px 1fr auto;align-items:center;min-height:44px;padding:0 12px;text-align:left;background:var(--card);border:2px solid transparent;border-radius:8px;box-shadow:none}
 .ec button:not([data-c]){cursor:default}
-.ec small{font-size:18px;color:var(--sub)}.ec b{font-size:calc(25px * var(--k));font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
-.ec span{font-size:14px;font-weight:600;color:var(--sub);font-variant-numeric:tabular-nums}.ec em{display:inline-block;min-width:70px;text-align:right;font-style:normal;font-size:15px;color:var(--ink)}
-.ec .hit,.ec .cur{border-color:var(--accent);background:#33200f}.ec .hit{background:#5a2a08}.ec strong{display:inline-block;padding:1px 9px;border-radius:6px;background:var(--btn1);color:#fff;font-size:15px;font-weight:800;white-space:nowrap}.ec .bad{border-color:var(--gold);background:#2c2612}.ec .bad small,.ec .bad b{color:var(--gold)}.ec .hit small,.ec .cur small{color:var(--accent)}
+.ec small{font-size:var(--M);color:var(--sub)}.ec b{font-size:calc(var(--L) * var(--k));font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.ec span{font-size:var(--S);font-weight:600;color:var(--sub);font-variant-numeric:tabular-nums}.ec em{display:inline-block;min-width:58px;text-align:right;font-style:normal;color:var(--ink)}.ec q{quotes:none;padding:3px 10px;border:1px solid var(--line);border-radius:6px;color:var(--ink)}
+.ec .hit,.ec .cur{border-color:var(--accent);background:#33200f}.ec .hit{background:#5a2a08}.ec strong{display:inline-block;margin-right:8px;padding:1px 9px;border-radius:6px;background:var(--btn1);color:#fff;font-weight:800;white-space:nowrap}.ec .bad{border-color:var(--gold);background:#2c2612}.ec .bad small,.ec .bad b{color:var(--gold)}.ec .hit small,.ec .cur small{color:var(--accent)}
 .ec .off{opacity:.45}.ec .in b,.ec .in em{color:var(--good)}.ec .over b,.ec .over em{color:var(--amb)}.ec em.pv{color:var(--sub)!important}
 .ec b i{display:inline-block;width:3px;height:.8em;background:var(--accent);margin-left:3px;animation:blink2 1s steps(2) infinite}@keyframes blink2{50%{opacity:0}}
 .ek{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
-.ek button,.ek>span{min-height:44px;padding:0;font-size:22px;background:var(--card2)}.ek button.s{font-size:15px;line-height:1.2;color:var(--sub);background:var(--sunk);font-variant-numeric:tabular-nums}
-#ez>.main{width:100%;min-height:48px;font-size:18px;white-space:nowrap}
-.ey{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ey button{min-height:48px;font-size:17px;border:2px solid var(--accent)}
-.ebig{width:100%;min-height:44px;margin-top:8px;padding:4px 12px;font-size:16px}
-.eh{display:block;margin:8px auto 0;min-height:44px;padding:4px 14px;border:0;background:transparent;box-shadow:none;color:var(--sub);font-size:15px;text-decoration:underline;text-underline-offset:4px}
-.ek.off{position:relative}.ek.off button{visibility:hidden}.ek.off p{position:absolute;inset:0;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:18px;font-weight:700;line-height:1.7}.ek.off p br{display:none}.ek.off p small{margin-top:10px;font-size:15px;font-weight:500;color:var(--sub)}
-.eok2{margin-top:8px}.eok2 button{width:100%;min-height:48px;font-size:18px;font-weight:800}
-.ebig.fwd{display:flex;align-items:center;justify-content:center;gap:12px;border:2px solid var(--accent);color:var(--accent);background:transparent;font-size:17px;font-weight:800}.ebig.fwd small{font-size:14px;font-weight:500;color:var(--sub)}.ebig.fwd.wait,.ebig.fwd:disabled{border-color:var(--line);color:var(--sub);opacity:1}
-.ec b u{margin-left:10px;font-size:15px;font-weight:600;color:var(--gold);text-decoration:none;vertical-align:middle}.ec b u.ck{margin-left:8px;color:var(--good);font-size:18px}
-.ex{display:flex;justify-content:space-between;margin-top:4px}.ebk{border:0;background:transparent;box-shadow:none;font-size:15px;color:var(--sub);padding:8px 4px}
+.ek button,.ek>span{min-height:44px;padding:0;font-size:var(--L);background:var(--card2)}.ek button.s{font-size:var(--S);line-height:1.2;color:var(--sub);background:var(--sunk);font-variant-numeric:tabular-nums}
+#ez>.main{width:100%;min-height:48px;font-size:var(--M);white-space:nowrap}
+.ey{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ey button{min-height:48px;font-size:var(--M);border:2px solid var(--accent)}
+.ebig{width:100%;min-height:44px;margin-top:8px;padding:4px 12px;font-size:var(--M)}
+.eh{display:block;margin:4px 0 0;min-height:44px;padding:4px 2px;border:0;background:transparent;box-shadow:none;color:var(--sub);font-size:var(--S);text-decoration:underline;text-underline-offset:4px}
+.ebig.fwd{display:flex;align-items:center;justify-content:center;gap:12px;border:2px solid var(--accent);color:var(--accent);background:transparent;font-size:var(--M);font-weight:800}.ebig.fwd small{font-size:var(--S);font-weight:500;color:var(--sub)}.ebig.fwd.wait,.ebig.fwd:disabled{border-color:var(--line);color:var(--sub);opacity:1}
+.ec b u{margin-left:10px;font-size:var(--S);font-weight:600;color:var(--gold);text-decoration:none;vertical-align:middle}.ec b u.q{color:var(--sub)}
+.ex{display:flex;justify-content:space-between;margin-top:4px}.ebk{border:0;background:transparent;box-shadow:none;font-size:var(--S);color:var(--sub);padding:8px 2px}
 .em2{font-size:15px;color:var(--sub);text-align:center}
 body.easy .modal{align-items:flex-start}body.easy .sheet{border-radius:0 0 12px 12px}
 body.easy .sheet h2{font-size:18px;color:var(--ink)}
 .ezg{display:flex;justify-content:center;gap:10px;margin:-2px 0 10px;font-size:15px;color:var(--sub)}.ezg>span{display:flex;gap:12px}.ezg b{color:var(--ink);font-variant-numeric:tabular-nums}
 .ezl{display:grid;gap:6px}.ezl button{font-size:17px;min-height:50px;text-align:left;box-shadow:none}.ezl small{display:block;font-size:14px;font-weight:400;color:var(--sub)}
 .ezo{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}.ezo.one{grid-template-columns:1fr}.ezo button{font-size:17px;min-height:50px;padding:4px}
-.ezf{margin:8px 0 12px}.ezf .ec{grid-auto-flow:column;grid-auto-columns:1fr}.ezf .ec button{display:flex;gap:8px;justify-content:center}.ezf .ec small{font-size:15px}.ezf .ec b{font-size:24px}
+.ezf{margin:8px 0 12px}.ezf .ec{grid-auto-flow:column;grid-auto-columns:1fr}.ezf .ec button{display:flex;gap:8px;justify-content:center}.ezf .ec small{font-size:var(--S)}.ezf .ec b{font-size:var(--L)}
 .ezh p{display:flex;gap:14px;align-items:center;font-size:16px;color:var(--sub);margin:0;padding:10px 0;line-height:1.5}.ezh b{display:block;font-size:19px;color:var(--ink)}.ezh i{flex:none;font-style:normal;font-size:26px;font-weight:800;color:var(--accent)}
 #ezH .main{min-height:54px;font-size:19px}
