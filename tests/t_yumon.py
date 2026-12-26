@@ -26,7 +26,7 @@ def key(pg, w, v0):                        # 1マス分を数字キーで打つ�
     if w == v0: pg.click('#ez [data-e=same]'); return 1
     n = 0
     for d in str(w): pg.click(f'#ez [data-d="{d}"]'); n += 1
-    if pg.locator('#ez [data-e=force]').count() and f'{w} で正しい' in pg.inner_text('#ez [data-e=force]'): pg.click('#ez [data-e=force]'); n += 1      # まず出ない数字は聞き直される
+    if pg.locator('#ez [data-e=force]').count() and f'{w} のまま次へ' in pg.inner_text('#ez [data-e=force]'): pg.click('#ez [data-e=force]'); n += 1      # まず出ない数字は聞き直される
     return n
 def put3(pg, vals):                        # いま聞かれているマスから順に入れる
     n = 0
@@ -50,7 +50,7 @@ with sync_playwright() as p:
         ROW = "document.querySelector('#ez .ec').getBoundingClientRect().top"; y0 = pg.evaluate(ROW)
         pg.click('#ez [data-e=next]'); y1 = pg.evaluate(ROW); chk(f'[{tag}] 盤面の場所が動かない {y0:.0f} → {y1:.0f}', abs(y0 - y1) < 1); chk(f'[{tag}] 温度・集中力は使った後の値', pg.inner_text('#ez .ebs').split()[1] == '1600' and pg.inner_text('#ez .ebs').split()[3] == '143'); chk(f'[{tag}] 数字の画面が収まる', pg.evaluate(STEP) == 'num' and pg.evaluate(SEEN) and pg.evaluate(FIT)); pg.screenshot(path=f'{OUT}/yumon_{size}_num.png')
         key(pg, 345, 312); chk(f'[{tag}] 打ち終わると次のマスへ', pg.evaluate(CUR) == 2)
-        pg.click('#ez [data-d="9"]'); pg.click('#ez [data-d="9"]'); pg.click('#ez [data-d="9"]'); chk(f'[{tag}] 出ないはずの数字は聞き直す', pg.is_visible('#ez [data-e=force]') and pg.evaluate(FIT)); pg.click('#ez [data-e=retype]'); chk(f'[{tag}] 打ち直せる', pg.evaluate(STEP) == 'num' and pg.evaluate(CUR) == 2)
+        pg.click('#ez [data-d="9"]'); pg.click('#ez [data-d="9"]'); pg.click('#ez [data-d="9"]'); chk(f'[{tag}] 出ないはずの数字: 画面は変わらず行が黄色い', pg.is_visible('#ez .ec .cur.bad') and pg.evaluate(STEP) == 'num' and pg.evaluate(CUR) == 2 and pg.evaluate(FIT) and pg.evaluate(SEEN)); pg.click('#ez [data-d="1"]'); chk(f'[{tag}] そのまま打つと上書き', pg.locator('#ez .bad').count() == 0 and pg.inner_text('#ez .ec .cur b').startswith('1')); pg.click('#ez [data-e=back]')
         pg.click('#ez [data-e=undo]'); chk(f'[{tag}] もどると1つ前のマス', pg.evaluate(CUR) == 0); key(pg, 331, 312)
         key(pg, 180, 180); key(pg, 262, 262); chk(f'[{tag}] おなじ? の画面', pg.evaluate(STEP) == 'ok' and pg.evaluate(SEEN) and pg.evaluate(FIT)); pg.screenshot(path=f'{OUT}/yumon_{size}_ok.png')
         pg.click('#ez [data-c="4"]'); key(pg, 290, 262)
@@ -66,17 +66,17 @@ with sync_playwright() as p:
         # 打ちかけの数字は、ほかのマスを押しても消えない・同じ技が続く時の言葉
         pg.evaluate("__navi.mut(s => { s.temp = 1950; s.v = [100,null,90,null,120,null]; s.F = 200; s.hs = 0; })"); idle(pg); pg.click('#ez .main'); pg.click('#ez [data-d="1"]'); pg.click('#ez [data-d="2"]'); pg.click('#ez [data-c="2"]'); key(pg, 90, 90); pg.click('#ez [data-c="0"]') if pg.evaluate(CUR) != 0 else None
         chk(f'[{tag}] 打ちかけが残る', '12' in pg.inner_text('#ez .ec .cur')); pg.click('#ez [data-d="1"]'); key(pg, 163, 120); pg.click('#ez [data-e=okall]'); idle(pg)
-        chk(f'[{tag}] 同じ技が続くと「もう1回」', 'みだれ打ち' not in pg.inner_text('#ez .en') or 'もう一度' in pg.inner_text('#ez .es small'))
+        chk(f'[{tag}] 同じ技が続くと「もう1回」', 'みだれ打ち' not in pg.inner_text('#ez .en') or '続けて同じ技' in pg.inner_text('#ez .es small'))
         pg.evaluate("__navi.mut(s => { s.temp = 950; s.v = [488,null,290,null,404,null]; s.F = 45; s.hs = 0; })"); idle(pg); chk(f'[{tag}] 叩くマスが盤面で光る', pg.evaluate("[...document.querySelectorAll('#ez .ec .hit')].map(b => +b.dataset.i).join() === __navi.qs[0].a.tg.join()") and pg.evaluate(SEEN))
         # 次へ: 打ちかけでも押せる・空なら押せない。1字消すは、次の行に進んだ後でも前の行の1字を消す
         pg.evaluate("__navi.mut(s => { s.temp = 1950; s.v = [100,null,90,null,120,null]; s.F = 200; s.hs = 0; })"); idle(pg); pg.click('#ez .main')
         chk(f'[{tag}] 次へ:中(空なら押せない)', '次へ:中' in pg.inner_text('#ez .fwd') and pg.locator('#ez .fwd:disabled').count() == 1 and pg.evaluate(FIT))
-        pg.click('#ez [data-d="1"]'); pg.click('#ez [data-d="2"]'); chk(f'[{tag}] あと1桁が数字の横に出る', 'あと1桁' in pg.inner_text('#ez .ec .cur') and pg.evaluate(FIT)); pg.click('#ez .fwd'); chk(f'[{tag}] 途中で次へを押すと聞き直す', pg.is_visible('#ez [data-e=force]')); pg.click('#ez [data-e=retype]')
+        pg.click('#ez [data-d="1"]'); pg.click('#ez [data-d="2"]'); chk(f'[{tag}] あと1桁が数字の横に出る', 'あと1桁' in pg.inner_text('#ez .ec .cur') and pg.evaluate(FIT)); pg.click('#ez .fwd'); chk(f'[{tag}] 途中で次へを押すと聞き直す', pg.is_visible('#ez [data-e=force]')); pg.evaluate('window.__ezNoGuard = 0'); pg.click('#ez .fwd'); pg.click('#ez .fwd'); chk(f'[{tag}] 次へ の二度押しで変な数字が通らない', pg.evaluate(CUR) == 0); pg.evaluate('window.__ezNoGuard = 1')
         key(pg, 121, 100); pg.click('#ez [data-e=back]'); chk(f'[{tag}] 1字消すで前の行に戻って1字消える', pg.evaluate(CUR) == 0 and '12' in pg.inner_text('#ez .ec .cur') and '121' not in pg.inner_text('#ez .ec .cur')); pg.click('#ez [data-d="1"]')
         key(pg, 90, 90); key(pg, 163, 120)
-        # 確認の画面で、ひっさつも一緒に報告する。戻すと報告も戻る
-        chk(f'[{tag}] 確認で ひっさつを聞く', pg.is_visible('#ez [data-e=okhs]') and pg.evaluate(FIT) and pg.evaluate(SEEN)); pg.screenshot(path=f'{OUT}/yumon_{size}_okhs.png'); pg.click('#ez [data-e=okhs]'); idle(pg)
-        chk(f'[{tag}] たまった・数値も入った', pg.evaluate('[__navi.s.hs, __navi.s.v[0], __navi.s.v[4]]') == [1, 121, 163]); pg.click('#ez [data-e=undo]'); idle(pg); chk(f'[{tag}] 戻すと報告も戻る', pg.evaluate('__navi.s.hs') == 0 and pg.is_visible('#ez [data-e=okhs]'))
+        # 確認の画面でも、上の段の印で ひっさつを伝えられる。数値を直しに戻っても消えない
+        pg.click('#ezHsB'); chk(f'[{tag}] 確認の途中で ひっさつを伝えても画面は変わらない', pg.evaluate(STEP) == 'ok' and pg.evaluate('__navi.s.hs') == 1 and '121' in pg.inner_text('#ez .ec') and pg.evaluate(FIT) and pg.evaluate(SEEN)); pg.screenshot(path=f'{OUT}/yumon_{size}_okhs.png'); pg.click('#ez [data-e=okall]'); idle(pg)
+        chk(f'[{tag}] たまった・数値も入った', pg.evaluate('[__navi.s.hs, __navi.s.v[0], __navi.s.v[4]]') == [1, 121, 163]); pg.click('#ez [data-e=undo]'); idle(pg); chk(f'[{tag}] 戻しても ひっさつは消えない', pg.evaluate('__navi.s.hs') == 1 and pg.evaluate(STEP) == 'ok' and '121' in pg.inner_text('#ez .ec')); pg.click('#ezHsB'); chk(f'[{tag}] もう一度押すと取り消し', pg.evaluate('__navi.s.hs') == 0 and pg.evaluate(STEP) == 'ok')
         # 決めた後でも、盤面の行を押せばその数値を直せる
         pg.click('#ez [data-e=okall]'); idle(pg); pg.click('#ez .ec [data-i="0"]'); idle(pg); chk(f'[{tag}] 決めた後に行を押すと直せる', pg.evaluate(STEP) == 'num' and pg.evaluate(CUR) == 0); key(pg, 120, 100); pg.click('#ez [data-e=okall]'); idle(pg); chk(f'[{tag}] 直した数値が入る(行から)', pg.evaluate('__navi.s.v[0]') == 120)
         # 二度押しで確認を素通りしない
@@ -89,15 +89,18 @@ with sync_playwright() as p:
         pg.click('#ez [data-c="0"]'); key(pg, 17, 0); chk(f'[{tag}] 直す時も 17 で進む', pg.evaluate(CUR) == 2)
         for d in '165': pg.click(f'#ez [data-d="{d}"]') if pg.locator(f'#ez [data-d="{d}"]').count() else None
         chk(f'[{tag}] 出そうにない数字は聞く', pg.evaluate(STEP) != 'ok' ); pg.evaluate("__navi.mut(s => {})")
-        # ひっさつを、技を使った後・数字の途中で押しても、案内の技と入れた数字が変わらない
-        pg.evaluate("__navi.mut(s => { s.temp = 1950; s.v = [100,null,90,null,120,null]; s.F = 200; s.hs = 0; })"); idle(pg); nm = pg.inner_text('#ez .en')
-        pg.click('#ez [data-e=hs]'); idle(pg); chk(f'[{tag}] ひっさつを押しても技が変わらない', pg.inner_text('#ez .en') == nm and pg.evaluate('__navi.s.hs') == 1 and pg.evaluate(FIT))
+        # 技の画面で ひっさつを伝えると、技を選び直す。前の案内を使っていた時は、下の1行からその技の数値へ
+        pg.evaluate("__navi.mut(s => { s.temp = 1950; s.v = [100,null,90,null,120,null]; s.F = 200; s.hs = 0; })"); idle(pg); pg.evaluate("__navi.mut(s => { s.temp = 1350; s.v = [460,null,255,null,345,null]; s.F = 150; })"); idle(pg); a0 = pg.evaluate('(x => [x.t.id, x.tg.join()])(__navi.qs[0].a)')
+        pg.click('#ezHsB'); idle(pg); a1 = pg.evaluate('(x => [x.t.id, x.tg.join()])(__navi.qs[0].a)'); chk(f'[{tag}] ひっさつを伝えると技を選び直す {a0} → {a1}', a0 != a1 and pg.evaluate('__navi.s.hs') == 1 and pg.is_visible('#ez [data-e=was]') and pg.evaluate(FIT) and pg.evaluate(SEEN)); pg.screenshot(path=f'{OUT}/yumon_{size}_was.png')
+        pg.click('#ez [data-e=was]'); idle(pg); chk(f'[{tag}] もう使っていた技の数値を入れられる', pg.evaluate(STEP) == 'num' and pg.evaluate('__navi.s.hs') == 1); put3(pg, {0: 460, 2: 255, 4: 385}); pg.click('#ez [data-e=okall]'); pg.click('#ez [data-e=dk]') if pg.evaluate(STEP) == 'ask' else None; idle(pg); chk(f'[{tag}] 入った(もう使っていた技)', pg.evaluate('[__navi.s.v[0], __navi.s.v[4], __navi.s.hs, __navi.s.temp]') == [460, 385, 1, 1200])
+        pg.evaluate("__navi.reset()"); idle(pg); pg.click('#ezHsB'); idle(pg); chk(f'[{tag}] 開幕でも伝えられる', pg.evaluate('__navi.s.hs') == 1 and pg.get_attribute('#ezHsB', 'aria-checked') == 'true' and pg.locator('#ez [data-e=was]').count() == 0)
+        pg.evaluate("__navi.mut(s => { s.temp = 1950; s.v = [100,null,90,null,120,null]; s.F = 200; s.hs = 0; })"); idle(pg)
         pg.evaluate("__navi.mut(s => { s.hs = 0; })"); pg.click('#ez [data-e=help]'); pg.click('#ezFix'); pg.click('#ezFok'); idle(pg)
-        pg.click('#ez .main'); put3(pg, {0: 121, 2: 90, 4: 163}); chk(f'[{tag}] 数字が残っている', pg.evaluate(STEP) == 'ok' and '121' in pg.inner_text('#ez .ec')); pg.click('#ez [data-e=okhs]'); idle(pg)
+        pg.click('#ez .main'); put3(pg, {0: 121, 2: 90, 4: 163}); pg.click('#ezHsB'); chk(f'[{tag}] 数字が残っている', pg.evaluate(STEP) == 'ok' and '121' in pg.inner_text('#ez .ec')); pg.click('#ez [data-e=okall]'); idle(pg)
         chk(f'[{tag}] その後も たまったまま', pg.evaluate('[__navi.s.hs, __navi.s.v[0]]') == [1, 121])
         # ひっさつ・数字を直す
-        pg.evaluate("__navi.mut(s => { s.temp = 1950; s.v = [100,null,90,null,120,null]; s.F = 200; s.hs = 0; })"); idle(pg); pg.click('#ez [data-e=hs]'); idle(pg); chk(f'[{tag}] ひっさつを押すと たまる', pg.evaluate('__navi.s.hs') == 1 and pg.is_visible('#ez .eh.on'))
-        pg.click('#ez [data-e=help]'); pg.click('#ezFix'); pg.click('#ezFx [data-f="2"]'); pg.click('#ezFx [data-d="9"]'); pg.click('#ezFx [data-d="5"]'); chk(f'[{tag}] 直す画面が収まる', pg.evaluate("document.querySelector('#ezF .sheet').getBoundingClientRect().bottom <= innerHeight")); pg.screenshot(path=f'{OUT}/yumon_{size}_fix.png'); pg.click('#ezFok'); idle(pg); chk(f'[{tag}] 数字を直せる', pg.evaluate('__navi.s.v[2]') == 95 and '中 95' in pg.inner_text('#ez .es') and pg.evaluate(FIT))
+        pg.evaluate("__navi.mut(s => { s.temp = 1950; s.v = [100,null,90,null,120,null]; s.F = 200; s.hs = 0; })"); idle(pg); pg.click('#ezHsB'); idle(pg); chk(f'[{tag}] ひっさつを押すと たまる', pg.evaluate('__navi.s.hs') == 1 and pg.get_attribute('#ezHsB', 'aria-checked') == 'true')
+        pg.click('#ez [data-e=help]'); pg.click('#ezFix'); pg.click('#ezFx [data-f="2"]'); pg.click('#ezFx [data-d="9"]'); pg.click('#ezFx [data-d="7"]'); pg.click('#ezFx [data-d="x"]'); pg.click('#ezFx [data-d="5"]'); chk(f'[{tag}] 直す画面が収まる', pg.evaluate("document.querySelector('#ezF .sheet').getBoundingClientRect().bottom <= innerHeight")); pg.screenshot(path=f'{OUT}/yumon_{size}_fix.png'); pg.click('#ezFok'); idle(pg); chk(f'[{tag}] 数字を直せる', pg.evaluate('__navi.s.v[2]') == 95 and '中 95' in pg.inner_text('#ez .es') and pg.evaluate(FIT))
         # 外から値を渡す(startAct → commitReels → 戻り)は今までどおり
         pg.evaluate("__navi.mut(s => { s.temp = 1650; s.v = [480,null,285,null,300,null]; s.hs = 0; })"); idle(pg)
         pg.evaluate("__navi.startAct(__navi.G.acts.find(a => a.t.id === 'tataku' && a.tg[0] === 4)); __navi.commitReels({4: 320})"); idle(pg)
@@ -110,7 +113,7 @@ with sync_playwright() as p:
         for _ in range(70):
             idle(pg); st = pg.evaluate(STEP)
             if st == 'end': res = '仕上げ'; break
-            if n == 5 and sd == 12 and not pg.evaluate('__navi.s.hs'): pg.click('#ez [data-e=hs]'); idle(pg)
+            if n == 5 and sd == 12 and not pg.evaluate('__navi.s.hs'): pg.click('#ezHsB'); idle(pg)
             k = int(pg.get_attribute('#ez .main', 'data-n')); n += 1
             t = pg.evaluate("k => { const N = __navi, a = N.qs[0].a; const t = KajiGame.cloneState(N.s); let ob = []; for(let q = 0; q < k; q++) ob = KajiGame.play(N.G, t, a, ID, R); return { v: t.v, F: t.F, T: t.temp, hs: t.hs, crit: (ob || []).some(o => o.crit) }; }", k)
             pg.click('#ez .main'); taps += 1; pg.wait_for_timeout(30)

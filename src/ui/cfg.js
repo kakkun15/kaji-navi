@@ -70,4 +70,4 @@ $('hsB').onclick = () => { if(pend) return; snap(); s.hs = ((s.hs | 0) + 1) % 3;
 function doReset(){ s = GM.newState(G); hist = []; pend = null; save(); recalc(); }
 // 画面の「最初から」は確かめてから(押し間違いで局が消えないように)。外から呼ぶ reset は確かめない
 // 画面の「最初から」: 確認は出さない。今の局を「戻す」の履歴に積んでおくので、押し間違えても「戻す」1回で戻る
-function askReset(){ if(!hist.length && !s.dead){ doReset(); return; } snap('最初から'); const h = hist; doReset(); hist = h; save(); toast('最初からにした。「戻す」で元の局'); }
+function askReset(){ if(!hist.length && !s.dead){ doReset(); return; } snap('最初から'); const h = hist; doReset(); hist = h; save(); toast(`最初からにした。「${easyOn() ? '一手戻る' : '戻す'}」で元の局`); }
