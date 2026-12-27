@@ -288,7 +288,7 @@ select{font:inherit;font-weight:700;padding:6px 10px;border:1px solid var(--line
 @media (max-width:380px){ .cell .v{font-size:calc(34px * var(--k))} .top .stat b{font-size:20px} .top select{font-size:14px} }
 
 /* ---- かんたん画面(ui/easy.js) ---- 飾りは置かない。色は、押す物・叩くマス・今入れるマス(橙)と必殺(桃)だけに使う */
-body.easy .foot, body.easy .stats, body.easy #hsRow, body.easy #msg, body.easy #reset, body.easy #gearB, body.easy #board{display:none!important}
+body.easy .foot, body.easy .stats, body.easy #hsRow, body.easy #msg, body.easy #reset, body.easy #gearB, body.easy #otOpen, body.easy #board{display:none!important}
 body.easy .top{margin-bottom:8px;justify-content:space-between;flex-wrap:nowrap} body.easy .top select{flex:0 1 auto;width:auto;padding-right:26px}
 #ezHsB{margin:0;min-height:44px;padding:4px 12px;font-size:14px}#ezHsB[aria-checked="true"]{background:#3b1a30}#ezHsB:disabled{opacity:1}
 body.easy main{max-width:460px}
@@ -326,3 +326,29 @@ body.easy .sheet h2{font-size:18px;color:var(--ink)}
 .ezf{margin:8px 0 12px}.ezf .ec{grid-auto-flow:column;grid-auto-columns:1fr}.ezf .ec button{display:flex;gap:8px;justify-content:center}.ezf .ec small{font-size:var(--S)}.ezf .ec b{font-size:var(--L)}
 .ezh p{display:flex;gap:14px;align-items:center;font-size:16px;color:var(--sub);margin:0;padding:10px 0;line-height:1.5}.ezh b{display:block;font-size:19px;color:var(--ink)}.ezh i{flex:none;font-style:normal;font-size:26px;font-weight:800;color:var(--accent)}
 #ezH .main{min-height:54px;font-size:19px}
+
+/* ---- お助け(ui/otasuke.js): もうけ・とくぎの並び ---- */
+#otM .sheet{min-height:70vh}
+#otM .sethd{gap:10px}#otM .sethd h2{flex:1;min-width:0;margin:0;text-align:left}
+.otnar{display:none!important}.gear{padding:0 7px}@media (min-width:381px) and (max-width:430px){ .top select{font-size:15px;padding:4px 14px 4px 8px} }
+@media (max-width:380px){ #otOpen{display:none} .otnar{display:flex!important} .gear{padding:0 12px} #otB .otg span{flex-direction:column;align-items:flex-start;justify-content:center;gap:0} }
+#otB h3{margin:16px 2px 4px;font-size:14px;color:var(--sub)}
+.oth{display:flex;justify-content:space-between;gap:8px;margin:0 2px 8px;font-size:14px;font-weight:700}.oth span{color:var(--sub);font-weight:400;white-space:nowrap}
+.otl{display:grid;gap:6px}
+.otl button{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;min-height:54px;padding:6px 12px;text-align:left;box-shadow:none;line-height:1.35}
+.otl i{font-style:normal;color:var(--sub);text-align:center}.otl b{display:block;font-size:16px}.otl small{font-size:13px;font-weight:400;color:var(--sub)}
+.otl em{font-style:normal;font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}.otl .yet{background:transparent}.otl .yet em{font-size:14px;color:var(--gold)}
+.otl .best{border:2px solid var(--gold);background:#2c2612}.otl .best i{color:var(--gold)}
+.plus{color:var(--good)}.minus{color:var(--bad)}
+.otn{margin:10px 2px 0;font-size:13px;line-height:1.6;color:var(--sub)}.otn b{color:var(--ink)}
+.ots{padding:10px 12px;border-radius:10px;background:var(--sunk);position:sticky;top:62px;z-index:1;border:1px solid var(--line)}.ots p{margin:0}.otd{padding:8px 12px 0}.otd .otn{margin:6px 0 0}
+.otw{font-weight:700;color:var(--gold)}
+.ota{display:flex;justify-content:space-between;align-items:baseline;font-size:14px}.ota b{font-size:26px;line-height:1.2;font-variant-numeric:tabular-nums}
+.ot3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:4px;font-size:13px;color:var(--sub)}.ot3 b{display:block;font-size:15px;font-variant-numeric:tabular-nums}
+.otr{display:grid;grid-template-columns:1fr 168px;gap:10px;align-items:center;padding:8px 2px;border-bottom:1px solid var(--line);line-height:1.35}
+.otr b{display:block;font-size:15px}.otr small{display:block;font-size:13px;color:var(--sub)}
+.oti input{width:100%;min-height:44px;padding:4px 10px;font:inherit;font-size:18px;font-weight:700;text-align:right;border:1px solid var(--good);border-radius:8px;background:var(--sunk);color:var(--ink)}
+.oti small{margin-top:2px;text-align:right;color:var(--good)}.otr.no input{border-color:var(--gold)}.otr.no .oti small{color:var(--gold)}
+.otg{display:grid;grid-template-rows:repeat(5,auto);grid-auto-flow:column;gap:5px}
+.otg span{display:flex;align-items:center;gap:5px;min-height:46px;padding:4px 6px;border-radius:8px;background:var(--card);font-size:14px;font-weight:700;line-height:1.25}.otg b{word-break:keep-all}.otg i{flex:none;font-style:normal;font-size:13px;font-weight:400;color:var(--sub)}
+.otg .hot{background:#5a2a08}.otg .hot i{color:var(--ink)}

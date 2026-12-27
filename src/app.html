@@ -20,7 +20,7 @@
       <span class="hsslot" id="hsSlot"><button class="hsb" id="hsB" aria-label="必殺(ヘパイトスの炎)の状態"><small>必殺</small><b id="hsBt">なし</b><span id="hsBn">たまったら押す</span></button></span>
       <button class="stat" id="stFocus" aria-label="今の集中力を直す"><small>集中力</small><span class="sv"><b id="focus">242</b></span></button>
     </div>
-    <button class="gear" id="reset" aria-label="最初からやり直す">最初から</button><button class="gear" id="gearB" aria-label="設定を開く">設定</button>
+    <button class="gear" id="reset" aria-label="最初からやり直す">最初から</button><button class="gear" id="otOpen" aria-label="お助けを開く">お助け</button><button class="gear" id="gearB" aria-label="設定を開く">設定</button>
     <button type="button" class="critsw" id="ezHsB" role="switch" aria-checked="false" hidden></button>
   </div>
   <div class="hsrow" id="hsRow" hidden></div>
@@ -58,6 +58,7 @@
 <div class="modal" id="setM"><div class="sheet setsh" onclick="event.stopPropagation()">
   <div class="sethd"><h2>設定</h2><button id="setClose">閉じる</button></div>
   <div class="setg">
+    <div class="setr otnar"><button type="button" id="otOpen2">お助け(もうけ・とくぎの並び)</button></div>
     <div class="setr"><button class="stat vbtn" id="vB" aria-label="声のオン・オフ"><small>声</small><b id="vBt">オン</b></button><label class="vrate">速さ <select id="vRate"><option value="0.9">ゆっくり</option><option value="1">ややゆっくり</option><option value="1.15">ふつう</option><option value="1.35">はやい</option><option value="1.6">とてもはやい</option><option value="1.9">さらにはやい</option></select></label></div>
     <div class="setr"><label class="vrate">計算の強さ <select id="power"><option value="normal">ふつう</option><option value="strong">強(スマホ向け)</option><option value="max">最強(PC向け)</option><option value="maxTest" id="powTest" hidden>最強(テスト中)</option><option value="maxGpu" id="powGpu" hidden>最強(GPU)</option></select></label></div>
     <div class="setr"><span class="sl">文字</span><div class="seg seg3" id="sizeSeg"><button type="button" data-v="s">小</button><button type="button" data-v="m">中</button><button type="button" data-v="l">大</button></div></div>
@@ -100,6 +101,7 @@
     <button type="button" id="ezHsy" hidden>「ひっさつ」をまだ伝えていない<small>たまっている時に押す</small></button>
     <button type="button" id="ezHsx" hidden>ひっさつを取り消す<small>押し間違えた時</small></button>
     <button type="button" id="ezHow">使い方を見る</button>
+    <button type="button" id="ezOt2">お助け<small>もうけの計算・とくぎの並び</small></button>
     <button type="button" id="ezSet">設定<small>声・文字の大きさなど</small></button>
     <button type="button" id="ezReset">最初からやり直す</button>
     <button type="button" id="ezClose">閉じる</button>
@@ -132,6 +134,12 @@
 <div class="modal" id="allM"><div class="sheet setsh" onclick="event.stopPropagation()">
   <div class="sethd"><h2>全部の手</h2><button id="allClose">閉じる</button></div>
   <div class="allg" id="allL"></div>
+</div></div>
+
+<div class="modal" id="otM"><div class="sheet setsh" onclick="event.stopPropagation()">
+  <div class="sethd"><button type="button" id="otBack" hidden>← 一覧</button><h2 id="otT">お助け</h2><button type="button" id="otClose">閉じる</button></div>
+  <div class="seg" id="otTabs"><button type="button" data-v="rank">もうけ</button><button type="button" data-v="order">とくぎの並び</button></div>
+  <div id="otB"></div>
 </div></div>
 
 <script src="core.js"></script>
@@ -168,6 +176,7 @@
 
 /*#include ui/testlog.js*/
 /*#include ui/settings.js*/
+/*#include ui/otasuke.js*/
 
 /*#include ui/api.js*/
 })();

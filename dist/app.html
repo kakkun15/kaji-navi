@@ -298,7 +298,7 @@ select{font:inherit;font-weight:700;padding:6px 10px;border:1px solid var(--line
 @media (max-width:380px){ .cell .v{font-size:calc(34px * var(--k))} .top .stat b{font-size:20px} .top select{font-size:14px} }
 
 /* ---- かんたん画面(ui/easy.js) ---- 飾りは置かない。色は、押す物・叩くマス・今入れるマス(橙)と必殺(桃)だけに使う */
-body.easy .foot, body.easy .stats, body.easy #hsRow, body.easy #msg, body.easy #reset, body.easy #gearB, body.easy #board{display:none!important}
+body.easy .foot, body.easy .stats, body.easy #hsRow, body.easy #msg, body.easy #reset, body.easy #gearB, body.easy #otOpen, body.easy #board{display:none!important}
 body.easy .top{margin-bottom:8px;justify-content:space-between;flex-wrap:nowrap} body.easy .top select{flex:0 1 auto;width:auto;padding-right:26px}
 #ezHsB{margin:0;min-height:44px;padding:4px 12px;font-size:14px}#ezHsB[aria-checked="true"]{background:#3b1a30}#ezHsB:disabled{opacity:1}
 body.easy main{max-width:460px}
@@ -336,6 +336,32 @@ body.easy .sheet h2{font-size:18px;color:var(--ink)}
 .ezf{margin:8px 0 12px}.ezf .ec{grid-auto-flow:column;grid-auto-columns:1fr}.ezf .ec button{display:flex;gap:8px;justify-content:center}.ezf .ec small{font-size:var(--S)}.ezf .ec b{font-size:var(--L)}
 .ezh p{display:flex;gap:14px;align-items:center;font-size:16px;color:var(--sub);margin:0;padding:10px 0;line-height:1.5}.ezh b{display:block;font-size:19px;color:var(--ink)}.ezh i{flex:none;font-style:normal;font-size:26px;font-weight:800;color:var(--accent)}
 #ezH .main{min-height:54px;font-size:19px}
+
+/* ---- お助け(ui/otasuke.js): もうけ・とくぎの並び ---- */
+#otM .sheet{min-height:70vh}
+#otM .sethd{gap:10px}#otM .sethd h2{flex:1;min-width:0;margin:0;text-align:left}
+.otnar{display:none!important}.gear{padding:0 7px}@media (min-width:381px) and (max-width:430px){ .top select{font-size:15px;padding:4px 14px 4px 8px} }
+@media (max-width:380px){ #otOpen{display:none} .otnar{display:flex!important} .gear{padding:0 12px} #otB .otg span{flex-direction:column;align-items:flex-start;justify-content:center;gap:0} }
+#otB h3{margin:16px 2px 4px;font-size:14px;color:var(--sub)}
+.oth{display:flex;justify-content:space-between;gap:8px;margin:0 2px 8px;font-size:14px;font-weight:700}.oth span{color:var(--sub);font-weight:400;white-space:nowrap}
+.otl{display:grid;gap:6px}
+.otl button{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;min-height:54px;padding:6px 12px;text-align:left;box-shadow:none;line-height:1.35}
+.otl i{font-style:normal;color:var(--sub);text-align:center}.otl b{display:block;font-size:16px}.otl small{font-size:13px;font-weight:400;color:var(--sub)}
+.otl em{font-style:normal;font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}.otl .yet{background:transparent}.otl .yet em{font-size:14px;color:var(--gold)}
+.otl .best{border:2px solid var(--gold);background:#2c2612}.otl .best i{color:var(--gold)}
+.plus{color:var(--good)}.minus{color:var(--bad)}
+.otn{margin:10px 2px 0;font-size:13px;line-height:1.6;color:var(--sub)}.otn b{color:var(--ink)}
+.ots{padding:10px 12px;border-radius:10px;background:var(--sunk);position:sticky;top:62px;z-index:1;border:1px solid var(--line)}.ots p{margin:0}.otd{padding:8px 12px 0}.otd .otn{margin:6px 0 0}
+.otw{font-weight:700;color:var(--gold)}
+.ota{display:flex;justify-content:space-between;align-items:baseline;font-size:14px}.ota b{font-size:26px;line-height:1.2;font-variant-numeric:tabular-nums}
+.ot3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:4px;font-size:13px;color:var(--sub)}.ot3 b{display:block;font-size:15px;font-variant-numeric:tabular-nums}
+.otr{display:grid;grid-template-columns:1fr 168px;gap:10px;align-items:center;padding:8px 2px;border-bottom:1px solid var(--line);line-height:1.35}
+.otr b{display:block;font-size:15px}.otr small{display:block;font-size:13px;color:var(--sub)}
+.oti input{width:100%;min-height:44px;padding:4px 10px;font:inherit;font-size:18px;font-weight:700;text-align:right;border:1px solid var(--good);border-radius:8px;background:var(--sunk);color:var(--ink)}
+.oti small{margin-top:2px;text-align:right;color:var(--good)}.otr.no input{border-color:var(--gold)}.otr.no .oti small{color:var(--gold)}
+.otg{display:grid;grid-template-rows:repeat(5,auto);grid-auto-flow:column;gap:5px}
+.otg span{display:flex;align-items:center;gap:5px;min-height:46px;padding:4px 6px;border-radius:8px;background:var(--card);font-size:14px;font-weight:700;line-height:1.25}.otg b{word-break:keep-all}.otg i{flex:none;font-style:normal;font-size:13px;font-weight:400;color:var(--sub)}
+.otg .hot{background:#5a2a08}.otg .hot i{color:var(--ink)}
 </style>
 </head>
 <body>
@@ -347,7 +373,7 @@ body.easy .sheet h2{font-size:18px;color:var(--ink)}
       <span class="hsslot" id="hsSlot"><button class="hsb" id="hsB" aria-label="必殺(ヘパイトスの炎)の状態"><small>必殺</small><b id="hsBt">なし</b><span id="hsBn">たまったら押す</span></button></span>
       <button class="stat" id="stFocus" aria-label="今の集中力を直す"><small>集中力</small><span class="sv"><b id="focus">242</b></span></button>
     </div>
-    <button class="gear" id="reset" aria-label="最初からやり直す">最初から</button><button class="gear" id="gearB" aria-label="設定を開く">設定</button>
+    <button class="gear" id="reset" aria-label="最初からやり直す">最初から</button><button class="gear" id="otOpen" aria-label="お助けを開く">お助け</button><button class="gear" id="gearB" aria-label="設定を開く">設定</button>
     <button type="button" class="critsw" id="ezHsB" role="switch" aria-checked="false" hidden></button>
   </div>
   <div class="hsrow" id="hsRow" hidden></div>
@@ -385,6 +411,7 @@ body.easy .sheet h2{font-size:18px;color:var(--ink)}
 <div class="modal" id="setM"><div class="sheet setsh" onclick="event.stopPropagation()">
   <div class="sethd"><h2>設定</h2><button id="setClose">閉じる</button></div>
   <div class="setg">
+    <div class="setr otnar"><button type="button" id="otOpen2">お助け(もうけ・とくぎの並び)</button></div>
     <div class="setr"><button class="stat vbtn" id="vB" aria-label="声のオン・オフ"><small>声</small><b id="vBt">オン</b></button><label class="vrate">速さ <select id="vRate"><option value="0.9">ゆっくり</option><option value="1">ややゆっくり</option><option value="1.15">ふつう</option><option value="1.35">はやい</option><option value="1.6">とてもはやい</option><option value="1.9">さらにはやい</option></select></label></div>
     <div class="setr"><label class="vrate">計算の強さ <select id="power"><option value="normal">ふつう</option><option value="strong">強(スマホ向け)</option><option value="max">最強(PC向け)</option><option value="maxTest" id="powTest" hidden>最強(テスト中)</option><option value="maxGpu" id="powGpu" hidden>最強(GPU)</option></select></label></div>
     <div class="setr"><span class="sl">文字</span><div class="seg seg3" id="sizeSeg"><button type="button" data-v="s">小</button><button type="button" data-v="m">中</button><button type="button" data-v="l">大</button></div></div>
@@ -427,6 +454,7 @@ body.easy .sheet h2{font-size:18px;color:var(--ink)}
     <button type="button" id="ezHsy" hidden>「ひっさつ」をまだ伝えていない<small>たまっている時に押す</small></button>
     <button type="button" id="ezHsx" hidden>ひっさつを取り消す<small>押し間違えた時</small></button>
     <button type="button" id="ezHow">使い方を見る</button>
+    <button type="button" id="ezOt2">お助け<small>もうけの計算・とくぎの並び</small></button>
     <button type="button" id="ezSet">設定<small>声・文字の大きさなど</small></button>
     <button type="button" id="ezReset">最初からやり直す</button>
     <button type="button" id="ezClose">閉じる</button>
@@ -459,6 +487,12 @@ body.easy .sheet h2{font-size:18px;color:var(--ink)}
 <div class="modal" id="allM"><div class="sheet setsh" onclick="event.stopPropagation()">
   <div class="sethd"><h2>全部の手</h2><button id="allClose">閉じる</button></div>
   <div class="allg" id="allL"></div>
+</div></div>
+
+<div class="modal" id="otM"><div class="sheet setsh" onclick="event.stopPropagation()">
+  <div class="sethd"><button type="button" id="otBack" hidden>← 一覧</button><h2 id="otT">お助け</h2><button type="button" id="otClose">閉じる</button></div>
+  <div class="seg" id="otTabs"><button type="button" data-v="rank">もうけ</button><button type="button" data-v="order">とくぎの並び</button></div>
+  <div id="otB"></div>
 </div></div>
 
 <script data-src="core.js">
@@ -4033,6 +4067,122 @@ $('sizeSeg').addEventListener('click', e => { const b = e.target.closest('button
 $('undo').onclick = () => { if(!hist.length){ toast('これ以上は戻せない'); return; } s = hist.pop(); const u = s._u; delete s._u; pend = null; critSw = null; save(); recalc(); toast('戻した: ' + u); };
 $('item').innerHTML = ITEM_ORDER.filter(k => GM.ITEMS[k]).map(k => `<option value="${k}">${GM.ITEMS[k].name}${W[k] ? '' : GM.ITEMS[k].T === 0 ? '(仮の計算)' : '(準備中)'}</option>`).join('');
 $('item').onchange = e => { ezForce = null; ez = null; ezEnd = ezBackd = false; setItem(e.target.value, false); ezIntro(); };
+// ---- お助け: もうけ(素材の値段から、どれを作るのが一番得か)と、とくぎの並び(ゲームの「職人とくぎ設定」に写す表) ----
+// 素材と個数: 幽紋刀は利用者がゲームで確かめた物。ほかは攻略サイトの検索結果(2026-12-27。ゲーム画面では未確認)
+// n10: 大成功で10個できる物(成功は1〜3個 → 2個で計算。利用者の損益 成功 −40万・失敗 −60万 の差とも合う)。それ以外は1回に1つで、★で値段が違う
+const OT_AT = '汗と涙の結晶', OT_HI = 'ようせいのひだね', OT_CH = '超ようせいのひだね', OT_ORB = '虹色のオーブ';
+const OT_REC = {
+  hidane: { n10: true, m: [[OT_HI, 50], [OT_AT, 99], [OT_ORB, 30]] },
+  jueki:  { n10: true, m: [['かがやきの樹液', 50], [OT_AT, 99], [OT_ORB, 30]] },
+  ito:    { n10: true, m: [['あまつゆのいと', 50], [OT_AT, 99], [OT_ORB, 30]] },
+  orb:    { n10: true, m: [['レッドオーブ', 3], ['ブルーオーブ', 3], ['イエローオーブ', 3], ['グリーンオーブ', 3], ['パープルオーブ', 3]] },
+  yumon:  { m: [['幽門流星石', 30], ['ナドラダイト鉱石', 5], ['宵闇のジェル', 5], ['ヘビーメタル', 30], [OT_CH, 10]] },
+  lamp:   { m: [['デモニウム鉱石', 10], ['暗夜の魔石', 1], ['たそがれゴケ', 1], ['ナイトメアリーフ', 1], [OT_CH, 3]] },
+  pot:    { m: [['デモニウム鉱石', 10], ['カオスベリー', 1], ['彼岸の砂', 1], ['ささやく枯れ葉', 1], [OT_CH, 3]] },
+  hammer: { m: [['マデュライト', 12], ['大きなこうら', 80], [OT_AT, 30], [OT_HI, 20]] },
+  pan:    { m: [['マデュライト', 12], ['大きな貝がら', 80], [OT_AT, 30], [OT_HI, 20]] },
+  needle: { m: [['マデュライト', 12], ['氷の樹木', 80], [OT_AT, 30], [OT_HI, 20]] },
+};
+// 大成功・失敗の割合: アプリの「ふつう」で各500局(種970・Lv80・集中力253・必殺なし。2026-12-27)。ひだねは4000局(種960〜963)、幽紋刀の大成功は画面と同じ条件の6000局(種9101)
+const OT_RATE = { hidane: [.80, .02], yumon: [.49, .07], lamp: [.71, .01], pot: [.70, .03], hammer: [.85, .01],
+  pan: [.83, .02], orb: [.72, .03], jueki: [.70, .01], ito: [.56, .06], needle: [.51, .02] };
+const OT_HAMMER = '光の鍛冶ハンマー ★3', OT_USES = 30, OT_FEE = 0.05;      // ハンマーは1本で30回、バザーの手数料は売上の5%
+// とくぎの並び: 縦5マスの列を左から。カーソルを左上から動かす数と、前の技から動かす数の合計が一番少ない並び(上と同じ500局の技の回数から)
+const OT_ORDER = {
+  dougu: { show: ['karyoku', 'neppuu', 'sanbai', 'chouyon', 'naname', 'nerai', 'tataku', 'jgnerai', 'jouge', 'sayuu', 'jakunerai', 'nibai', 'hiyashi', 'tekagen', 'yonren'],
+           hide: ['midare'], hot: ['neppuu', 'karyoku', 'tataku', 'nerai', 'jakunerai'], pct: 71 },
+  buki:  { show: ['midare', 'neppuu', 'tataku', 'nibai', 'yonren', 'karyoku', 'jgnerai', 'nerai', 'tekagen', 'chouyon', 'sanbai', 'jouge', 'jakunerai', 'hiyashi'],
+           hide: ['naname', 'sayuu'], hot: ['midare', 'neppuu', 'karyoku', 'tataku', 'jgnerai'], pct: 86 },
+};
+const OT_JOB = { dougu: '道具鍛冶', buki: '武器鍛冶' };
+const OT_STORE = 'kajiNaviPriceV1';
+let otP = {}, otView = 'rank', otJob = 'dougu';
+try{ const j = JSON.parse(localStorage.getItem(OT_STORE) || '{}'); for(const k in j) if(j[k] && j[k].v > 0) otP[k] = { v: j[k].v, t: +j[k].t || 0 }; }catch(e){}
+function otSave(){ try{ localStorage.setItem(OT_STORE, JSON.stringify(otP)); }catch(e){} }
+
+const otName = k => GM.ITEMS[k].name;
+const otVal = k => otP[k] ? otP[k].v : null;
+const otOuts = k => OT_REC[k].n10 ? [otName(k)] : [otName(k) + ' ★3', otName(k) + ' ★2以下'];
+// 1回あたりの計算。値段が足りない時は miss に名前が入り、もうけは出さない
+function otCalc(k){
+  const R = OT_REC[k], [g, f] = OT_RATE[k], outs = otOuts(k);
+  const keys = [...new Set([...R.m.map(x => x[0]), OT_HAMMER, ...outs])], miss = keys.filter(n => otVal(n) === null);
+  if(miss.length) return { miss, keys };
+  const cost = R.m.reduce((a, [n, c]) => a + otVal(n) * c, 0) + otVal(OT_HAMMER) / OT_USES, net = 1 - OT_FEE;
+  const inG = otVal(outs[0]) * (R.n10 ? 10 : 1) * net, inS = (R.n10 ? otVal(outs[0]) * 2 : otVal(outs[1])) * net;
+  const avg = g * inG + (1 - g - f) * inS - cost, rest = (1 - g - f) / (1 - g);      // rest: 大成功しなかった時に、成功で終わる割合
+  return { miss, keys, cost, g: inG - cost, s: inS - cost, f: -cost, avg, need: (cost - rest * inS) / (inG - rest * inS), old: Math.min(...keys.map(n => otP[n].t)) };
+}
+// 124万5000G のように読める形。桁の打ち間違いに気づけるように、値段の欄の下にはこれを出す
+function otRead(v){ const o = Math.floor(v / 1e8), m = Math.floor(v % 1e8 / 1e4), r = Math.round(v % 1e4); return `${o ? o + '億' : ''}${m ? m + '万' : ''}${r || !(o || m) ? r : ''}G`; }
+function otMan(v, sign){ const a = Math.abs(v), t = a >= 1e6 ? Math.round(a / 1e4).toLocaleString() + '万' : a >= 1e4 ? (Math.round(a / 1e3) / 10).toFixed(1) + '万' : Math.round(a).toLocaleString(); return (v < 0 ? '−' : sign ? '+' : '') + t + 'G'; }
+function otDays(t){ const d = Math.floor((Date.now() - t) / 864e5); return d >= 1 ? `${d}日前の値段` : '今日の値段'; }
+
+function otRank(){
+  const L = ITEM_ORDER.filter(k => OT_REC[k] && OT_RATE[k]).map(k => ({ k, c: otCalc(k) }));
+  L.sort((a, b) => (a.c.miss.length ? 1 : 0) - (b.c.miss.length ? 1 : 0) || (a.c.miss.length ? a.c.miss.length - b.c.miss.length : b.c.avg - a.c.avg));
+  const done = L.filter(x => !x.c.miss.length).length;
+  return `<p class="oth">${done ? '1回打った時の平均のもうけ' : '商材を押して、バザーの値段を入れる'}<span>${done}/${L.length} 計算できた</span></p>
+  <div class="otl">${L.map(({ k, c }, i) => { const ok = !c.miss.length, n = c.keys.length;
+    return `<button type="button" data-k="${k}" class="${ok ? i === 0 && c.avg > 0 ? 'best' : '' : 'yet'}"><i>${ok ? i + 1 : '–'}</i><span><b>${otName(k)}</b><small>${ok ? `大成功 ${Math.round(OT_RATE[k][0] * 100)}%・${otDays(c.old)}` : `値段 ${n - c.miss.length}/${n} 入力済み`}</small></span><em class="${ok ? c.avg < 0 ? 'minus' : 'plus' : ''}">${ok ? otMan(c.avg, true) : `あと${c.miss.length}つ`}</em></button>`; }).join('')}</div>
+  <p class="otn">同じ素材の値段は、1回入れれば全部の商材に入る。大成功の割合は、このアプリの「ふつう」で500局以上打たせた結果(集中力253・必殺なし)。</p>`;
+}
+function otRow(n, c, note){ const v = otVal(n);
+  return `<label class="otr" data-n="${n}"><span><b>${n}</b><small>${note}</small></span><span class="oti"><input type="text" inputmode="numeric" autocomplete="off" enterkeyhint="next" data-n="${n}" data-c="${c}" value="${v === null ? '' : v.toLocaleString()}" aria-label="${n}の値段"><small></small></span></label>`; }
+function otDetail(k){ const R = OT_REC[k];
+  return `<div class="ots" id="otSum"></div><div class="otd" id="otSub"></div>
+  <h3>素材の値段(1個)</h3>${R.m.map(([n, c]) => otRow(n, c, `${c}個`)).join('')}${otRow(OT_HAMMER, 1 / OT_USES, `1本で${OT_USES}回打てる`)}
+  <h3>売値</h3>${otOuts(k).map((n, i) => otRow(n, 1, R.n10 ? '大成功10個・成功2個で計算' : i ? '成功した時' : '大成功した時')).join('')}
+  <p class="otn">バザーの手数料 5% を引いて計算。失敗は売上0。</p>`;
+}
+// 値段を打つたびに、合計と欄の下の読みだけを書き換える(入力欄は作り直さない)
+function otFresh(){
+  const k = otView, c = otCalc(k), sum = $('otSum'); if(!sum) return;
+  $('otB').querySelectorAll('.otr').forEach(r => { const i = r.querySelector('input'), v = otVal(i.dataset.n), n = +i.dataset.c;
+    r.classList.toggle('no', v === null);
+    if(i !== document.activeElement) i.value = v === null ? '' : v.toLocaleString();      // 同じ物の欄が2つある時(ハンマーを作る時のハンマー代と売値)
+    r.querySelector('.oti small').textContent = v === null ? 'まだ' : n === 1 ? `✓ ${otRead(v)}` : n < 1 ? `✓ ${otRead(v)}(1回 ${otRead(Math.round(v * n))})` : `✓ ${otRead(v)} → 計 ${otRead(v * n)}`; });
+  sum.innerHTML = c.miss.length ? `<p class="otw">あと${c.miss.length}つ入れると、もうけが出る</p>`
+    : `<p class="ota"><span>平均のもうけ</span><b class="${c.avg < 0 ? 'minus' : 'plus'}">${otMan(c.avg, true)}</b></p>`;
+  $('otSub').innerHTML = c.miss.length ? '' : `<div class="ot3"><span>大成功<b class="${c.g < 0 ? 'minus' : 'plus'}">${otMan(c.g, true)}</b></span><span>成功<b class="${c.s < 0 ? 'minus' : 'plus'}">${otMan(c.s, true)}</b></span><span>失敗<b class="minus">${otMan(c.f, true)}</b></span></div>
+    <p class="otn">元手 ${otMan(c.cost)}。${c.g <= 0 ? '大成功しても赤字' : c.need <= 0 ? '大成功しなくても黒字' : `大成功が ${Math.ceil(c.need * 100)}% を超えれば黒字(見込み ${Math.round(OT_RATE[k][0] * 100)}%)`}</p>`;
+}
+function otOrder(){
+  const off = offList(), all = OT_ORDER[otJob], L = all.show.filter(id => !off.includes(id)), cols = Math.ceil(L.length / 5);
+  return `<div class="seg" id="otJ">${Object.keys(OT_JOB).map(j => `<button type="button" data-j="${j}" aria-pressed="${j === otJob}">${OT_JOB[j]}</button>`).join('')}</div>
+  <div class="otg" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${L.map((id, i) => `<span class="${all.hot.includes(id) ? 'hot' : ''}"><i>${i + 1}</i><b>${C.TECH[id].name.replace('打ち', '<wbr>打ち')}</b></span>`).join('')}</div>
+  <p class="otn"><b>非表示にする技:</b> ${all.hide.map(id => C.TECH[id].name).join('・')}(${otJob === 'buki' ? '幽紋刀では使わない' : 'このアプリはすすめない'})</p>
+  <p class="otn"><b>ゲームでの場所:</b> さくせん → いろいろ設定 → キャラクターの設定 → 職人とくぎ設定</p>
+  <p class="otn">橙は、よく使う5つ(打つ回数の${all.pct}%)。番号は左の列の上から順。</p>`;
+}
+function otRender(){
+  const item1 = !!OT_REC[otView];
+  $('otT').textContent = item1 ? otName(otView) : 'お助け';
+  $('otBack').hidden = !item1; $('otTabs').hidden = item1;
+  $('otTabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === otView)));
+  $('otB').innerHTML = item1 ? otDetail(otView) : otView === 'order' ? otOrder() : otRank();
+  if(item1) otFresh();
+  $('otM').querySelector('.sheet').scrollTop = 0;
+}
+function openOt(){ otView = 'rank'; otJob = item === 'yumon' ? 'buki' : 'dougu'; otRender(); $('otM').classList.add('show'); }
+$('otOpen').onclick = openOt;
+$('otOpen2').onclick = () => { $('setM').classList.remove('show'); openOt(); };      // 幅の狭い画面は、上の段に置くと商材の名前が切れるので設定の中
+$('ezOt2').onclick = () => { $('ezM').classList.remove('show'); openOt(); };
+$('otClose').onclick = () => $('otM').classList.remove('show');
+$('otM').onclick = $('otClose').onclick;
+$('otBack').onclick = () => { otView = 'rank'; otRender(); };
+$('otTabs').addEventListener('click', e => { const b = e.target.closest('button'); if(b){ otView = b.dataset.v; otRender(); } });
+$('otB').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; if(b.dataset.j){ otJob = b.dataset.j; otRender(); } else if(b.dataset.k){ otView = b.dataset.k; otRender(); } });
+$('otB').addEventListener('input', e => { const i = e.target, n = i.dataset.n; if(!n) return;
+  const v = parseInt(i.value.replace(/[\uFF10-\uFF19]/g, x => String.fromCharCode(x.charCodeAt(0) - 0xFEE0)).replace(/[^0-9]/g, ''), 10);      // 全角の数字・コンマ・G も読む
+  if(v > 0) otP[n] = { v, t: Date.now() }; else delete otP[n];
+  otSave(); otFresh(); });
+$('otB').addEventListener('focusin', e => { if(e.target.dataset.n) e.target.select(); });
+$('otB').addEventListener('focusout', e => { const n = e.target.dataset.n; if(n) e.target.value = otVal(n) === null ? '' : otVal(n).toLocaleString(); });
+// Enter(スマホの「次へ」)で、次のまだ入っていない欄へ。全部入ったらキーボードをしまう
+$('otB').addEventListener('keydown', e => { if(e.key !== 'Enter' || !e.target.dataset.n) return; e.preventDefault();
+  const L = [...$('otB').querySelectorAll('input')], k = L.indexOf(e.target), t = [...L.slice(k + 1), ...L.slice(0, k)].find(i => otVal(i.dataset.n) === null);
+  if(t) t.focus(); else e.target.blur(); });
 
 if(restore()){ $('item').value = item; recalc(); }
 else { $('item').value = item; setItem(item, false); }
