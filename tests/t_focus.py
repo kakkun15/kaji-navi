@@ -5,7 +5,7 @@ with sync_playwright() as p:
     ctx=b.new_context(viewport={'width':390,'height':844})
     ctx.add_init_script("if(!sessionStorage.getItem('x')){ sessionStorage.setItem('x','1'); localStorage.removeItem('kajiNaviCfgV2'); localStorage.setItem('kajiNaviCfgV1', JSON.stringify({level:76, hammer:'hikari', star:3, fadj:0})); localStorage.removeItem('kajiNaviV1'); }")
     pg=ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.goto('file://' + __import__('os').path.abspath(__import__('os').path.join(__import__('os').path.dirname(__file__), '..', 'dist', 'app.html'))); pg.wait_for_function('window.__navi && window.__navi.qs')
+    pg.goto(__import__('serve').url(__import__('os').path.abspath(__import__('os').path.join(__import__('os').path.dirname(__file__), '..')))); pg.wait_for_function('window.__navi && window.__navi.qs')
     techs = "[...new Set(__navi.G.acts.map(a=>a.t.id))].join(',')"
     print('前の保存(Lv76)から', pg.evaluate("JSON.stringify(__navi.cfg)"), 's.F', pg.evaluate("__navi.s.F"), '左右打ち', 'sayuu' in pg.evaluate(techs))
     pg.click('#gearB'); pg.click('#cfgB2'); pg.fill('#cfF','253'); pg.click('#cfgOk'); pg.wait_for_timeout(300)

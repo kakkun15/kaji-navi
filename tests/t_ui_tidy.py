@@ -3,7 +3,8 @@
 import os, json
 from playwright.sync_api import sync_playwright
 OUT = os.environ.get('OUT', '/tmp')
-URL = 'file://' + os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'dist', 'app.html'))
+import serve
+URL = serve.url(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 ng = []
 def chk(name, ok):
     print(('OK ' if ok else 'NG ') + name)
