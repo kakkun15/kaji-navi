@@ -496,6 +496,7 @@ function featLen(G, ver) { return ver === 4 ? featLen(G, 2) + 2 : ver === 1 ? G.
 
   // 終盤だけ2手読み(商材に late があるもの = 幽紋刀): 集中力が late より少ない時だけ2手読み、それまでは1手読み。良い順に並べて返す。
   // 見積もりのずれは終盤が大きく(集中力40未満 4.4pt・以上 1.4pt)、そこだけ1手深く読むと上がる(全部を2手読みにすると下がる)。2026-12-24
+  // 引き方を直したら(lhs・KR8)、もっと早くから2手読みにしても下がらなくなったので 40 → 80 に広げた(130 は同じで、待つだけ)。2026-12-31
   const LATEOPT = { N2: 6, K2: 24, KR2: 4 };
   function evalAuto(net, G, s, opt) {
     const late = G.def && G.def.late && s.F < G.def.late;

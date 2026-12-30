@@ -58,7 +58,7 @@ function recalc(){
       lastCalc = null; finishCalc(id, res); return;
     }
     const sp = SEARCH[item] || { depth: 1 };
-    const opt = { K: sp.K || (lhsOn() ? 48 : 12), lhs: lhsOn(), N2: sp.N2, K2: sp.K2, overPen: overPen(), focusMargin: focusMargin(), rnd: seeded(12345), buf: new Float32Array(V.featLen(G, net.ver)) };
+    const opt = { K: sp.K || (lhsOn() ? 48 : 12), lhs: lhsOn(), KR: 8, late: { KR2: 8 }, N2: sp.N2, K2: sp.K2, overPen: overPen(), focusMargin: focusMargin(), rnd: seeded(12345), buf: new Float32Array(V.featLen(G, net.ver)) };
     let res;
     if(!s.hs && OPEN_BOOK[item] && OPEN_BOOK[item].includes(s.temp) && G.active.every(i => s.v[i] === 0)){
       res = V.evalActs(net, G, s, opt); res.sort((a, b) => b.q - a.q);
