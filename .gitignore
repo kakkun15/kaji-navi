@@ -14,3 +14,5 @@ train/hs_out/
 train/yumon_bg/
 train/w_yumon_bg_*.json
 train/duel_*.jsonl
+train/tmp2/
+train/w2_*.json

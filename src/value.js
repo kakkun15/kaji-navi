@@ -220,6 +220,24 @@ function featLen(G, ver) { return ver === 4 ? featLen(G, 2) + 2 : ver === 1 ? G.
     return { sum, wsum, pen: 0 };
   }
 
+  // ---- 複数マスの手の結果の引き方(opt.lhs) ----
+  // K 回とも偶然で引くと、見込みのブレが大きく(12回で約4pt)、たまたま良い目を引いた手を選んでしまう。
+  // マスごとに、結果の並びを K 等分した所から1回ずつ引き、組み合わせの順だけ混ぜる(期待値は同じで、ブレだけ小さい)
+  function drawAll(per, K, rnd) {
+    return per.map(({ outs }) => {
+      const ix = new Array(K), res = new Array(K);
+      for (let k = 0; k < K; k++) ix[k] = k;
+      for (let k = K - 1; k > 0; k--) { const j = Math.floor(rnd() * (k + 1)), x = ix[k]; ix[k] = ix[j]; ix[j] = x; }
+      let c = 0, acc = outs[0].p;
+      for (let q = 0; q < K; q++) {
+        const u = (q + rnd()) / K;
+        while (u > acc && c < outs.length - 1) acc += outs[++c].p;
+        res[ix[q]] = outs[c];
+      }
+      return res;
+    });
+  }
+
   // ---- 1手先読み --------------------------------------------------------
   // 手 a を打った後の見積もりの期待値。1マスの手は結果を全部数え、複数マスの手は K 通り引いて平均する。
   function actValue(net, G, s, a, opt) {
@@ -264,11 +282,13 @@ function featLen(G, ver) { return ver === 4 ? featLen(G, 2) + 2 : ver === 1 ? G.
       return sum - pen;
     }
     let sum = 0;
+    const dr = opt.lhs ? drawAll(per, K, rnd) : null;
     for (let k = 0; k < K; k++) {
       const s2 = GAME.cloneState(s);
-      for (const { j, outs } of per) {
-        let u = rnd(), o = outs[outs.length - 1];
-        for (const x of outs) { u -= x.p; if (u <= 0) { o = x; break; } }
+      for (let c = 0; c < per.length; c++) {
+        const { j, outs } = per[c]; let o;
+        if (dr) o = dr[c][k];
+        else { let u = rnd(); o = outs[outs.length - 1]; for (const x of outs) { u -= x.p; if (u <= 0) { o = x; break; } } }
         s2.v[j] = o.w; s2.bel[j] = o.bel;
         if (GAME.overDead(G, j, o.w)) s2.dead = true;
       }
@@ -341,11 +361,13 @@ function featLen(G, ver) { return ver === 4 ? featLen(G, 2) + 2 : ver === 1 ? G.
       }
     } else {
       const per = a.tg.map(j => { const { rs, cr } = GAME.hitParams(G, s, a.t, j); return { j, outs: GAME.massOutcomes(G.cells[j], s.v[j], s.bel[j], rs, cr) }; });
+      const dr = opt.lhs ? drawAll(per, K2, rnd) : null;
       for (let k = 0; k < K2; k++) {
         const s2 = GAME.cloneState(s);
-        for (const { j, outs } of per) {
-          let u = rnd(), o = outs[outs.length - 1];
-          for (const y of outs) { u -= y.p; if (u <= 0) { o = y; break; } }
+        for (let c = 0; c < per.length; c++) {
+          const { j, outs } = per[c]; let o;
+          if (dr) o = dr[c][k];
+          else { let u = rnd(); o = outs[outs.length - 1]; for (const y of outs) { u -= y.p; if (u <= 0) { o = y; break; } } }
           s2.v[j] = o.w; s2.bel[j] = o.bel; if (GAME.overDead(G, j, o.w)) s2.dead = true;
         }
         wsum += 1;
