@@ -42,7 +42,7 @@ def start(pg, tid, tg): pg.evaluate("([t, g]) => __navi.startAct(__navi.G.acts.f
 ST = lambda T, F, v, lit='null': "s => { s.first = false; s.temp = %d; s.F = %d; s.lit = %s; s.hs = 0; s.dead = false; s.lastHit = null; s.litCand = null; s.v = %s; const G = __navi.G; s.bel = G.cells.map(z => z ? new Array(z[1] - z[0] + 1).fill(1 / (z[1] - z[0] + 1)) : []); }" % (T, F, lit, json.dumps(v))
 HIT1 = ST(2050, 181, [172, 55, 55, 27, 0, 0])              # 推奨: 弱ねらい打ち 左上(値4つ)
 HIT7 = ST(1850, 200, [120, 150, 130, 150, 130, 90])        # 推奨: たたく 右中(値7つ)
-HIT4 = ST(1400, 220, [100, 120, 100, 120, 60, 40], '3')    # 推奨: 超4連打ち 中と下の段
+HIT4 = ST(1400, 220, [100, 120, 100, 120, 60, 40], '2')    # 推奨: 超4連打ち 中と下の段(光が右中 3 だと熱風おろしの方が良い。2026-12-31)
 FIRE = ST(1250, 200, [0, 0, 0, 0, 0, 0])                   # 推奨: 火力上げ
 CR = ST(1700, 200, [172, 240, 200, 240, 200, 140])         # 叩いた後も光らない温度(会心の比べ用)
 LIT = ST(1400, 180, [172, 55, 55, 27, 0, 0], '[1,2,3,4,5]')
@@ -316,7 +316,9 @@ with sync_playwright() as p:
     seen = pg.evaluate("(() => { const c = document.querySelector('#board .cell.cur').getBoundingClientRect(), f = document.querySelector('.foot').getBoundingClientRect(); return c.bottom <= f.top; })()")
     chk('390x640 大 何マス: 今入れるマスが下の帯に隠れない(自動で送る)', seen)
     pg.click('#dOk'); idle(pg); pg.wait_for_timeout(200)
-    chk('390x640 大 何マス: 終わったら上へ戻る', pg.evaluate('scrollY') == 0)
+    # 次のおすすめの叩くマスが、上へ戻すと下の帯に隠れる時だけは、そのマスが見える所まで送ったままにする(fitFoot)
+    r = pg.evaluate("(() => { const f = document.querySelector('.foot').getBoundingClientRect().top, c = document.querySelector('#board .cell.cur, #board .cell.hit'), b = c ? c.getBoundingClientRect().bottom : 0; return { y: scrollY, b, f, next: !document.getElementById('dVals').hidden }; })()")
+    chk(f'390x640 大 何マス: 終わったら上へ戻る(次に叩くマスが隠れる時だけ送る) {best(pg)} {r}', r['y'] == 0 or (r['next'] and r['b'] <= r['f'] and r['b'] + r['y'] + 6 > r['f']))
     mut(pg, LIT); layout(pg, '390x640 大 光ったマス'); r = pg.evaluate(NUMS); chk(f'390x640 大 光ったマス: 6マスの数字が隠れない {r}', r['b'] <= r['f'])
     mut(pg, FIRE); pg.wait_for_timeout(300); layout(pg, '390x640 大 結果の無い手')
     pg.click('#gearB'); pg.wait_for_timeout(150); layout(pg, '390x640 大 設定')

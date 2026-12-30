@@ -18,7 +18,7 @@ net.ver = V.verOf(G, j.sizes[0]);
 function playOne(g, useHs) {
   const r = seeded(SEED * 100003 + g), rc = seeded(SEED * 31 + g);        // rc: チャージの乱数(打ち方に左右されない)
   const s = GAME.newState(G), ideal = G.cells.map(z => z ? z[0] + Math.floor(r() * (z[1] - z[0] + 1)) : null);
-  const opt = { K: 12, overPen: +(process.env.OVERPEN || 0), hsHeat: process.env.HSHEAT !== '0', rnd: seeded(SEED * 7 + g), buf: new Float32Array(V.featLen(G, net.ver)) };
+  const opt = { K: +(process.env.K || 12), lhs: +(process.env.LHS || 0), overPen: +(process.env.OVERPEN || 0), hsHeat: process.env.HSHEAT !== '0', rnd: seeded(SEED * 7 + g), buf: new Float32Array(V.featLen(G, net.ver)) };
   let charged = false, fired = -1, step = 0, karDone = false, fireT = -1, fireF = -1, hsHit = -1, hsN = 0;
   if (useHs && MODE === 'start') { s.hs = 1; charged = true; }
   for (; step < 80 && !s.dead; step++) {

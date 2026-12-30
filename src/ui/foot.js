@@ -131,7 +131,7 @@ let chainN = 0;
 function calcChain(a){
   let t = GM.cloneState(s), k = 0;
   const rule = useRule();
-  const opt = rule ? null : { K: 8, overPen: overPen(), focusMargin: focusMargin(), rnd: seeded(777), buf: new Float32Array(V.featLen(G, net.ver)) };
+  const opt = rule ? null : { K: 8, lhs: lhsOn(), overPen: overPen(), focusMargin: focusMargin(), rnd: seeded(777), buf: new Float32Array(V.featLen(G, net.ver)) };
   while(k < 6){
     GM.afterAct(G, t, a, null); k++;
     // 戻り(虹色のオーブ)が起きる温度で止める(黙って −14 で進めない。そこで戻りの値を入れてもらう)

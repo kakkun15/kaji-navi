@@ -22,7 +22,7 @@ function gpuMax(){
 function maxFor(st, key){
   const e = PRE.get(key); if(e){ PRE.hit++; return e; }
   if(power === 'maxGpu' && gpuOk()){
-    const o = Object.assign({}, MAXOPT, { overPen: overPen(), focusMargin: focusMargin() }), st2 = GM.cloneState(st), nt = net;
+    const o = Object.assign({}, deepOpt(), { overPen: overPen(), focusMargin: focusMargin() }), st2 = GM.cloneState(st), nt = net;
     const cpu = () => (KajiPool.start(), KajiPool.setNet(item, W[item]), KajiPool.evalMax({ item, level: G.level, hammer: G.hammer, star: G.star, focus: G.focus, techs: G.techs }, st2, Object.assign({}, o, { tag: key }))).then(r => { if(r) r.sort((a, b) => b.q2 - a.q2); return r; });
     // GPU が止まった(Windows の GPU のリセットなど)時は、次から作り直すことにして、この局面は CPU の最強で読む
     const p = gpuMax().then(g => g ? g.evalMax(st2, o, nt).then(r => { r.sort((a, b) => b.q2 - a.q2); return r; })
@@ -34,7 +34,7 @@ function maxFor(st, key){
   }
   const cfgW = { item, level: G.level, hammer: G.hammer, star: G.star, focus: G.focus, techs: G.techs };
   KajiPool.setNet(item, isTest() ? W[item + '_test'] : W[item]);
-  const p = KajiPool.evalMax(cfgW, GM.cloneState(st), Object.assign({}, power === 'strong' ? STRONGOPT : MAXOPT, { overPen: overPen(), focusMargin: focusMargin(), tag: key }))
+  const p = KajiPool.evalMax(cfgW, GM.cloneState(st), Object.assign({}, deepOpt(), { overPen: overPen(), focusMargin: focusMargin(), tag: key }))
     .then(r => { if(!r){ PRE.delete(key); return null; } r.sort((a, b) => b.q2 - a.q2); return r; });
   PRE.set(key, p); if(PRE.size > 64) PRE.delete(PRE.keys().next().value);
   return p;
@@ -58,7 +58,7 @@ function recalc(){
       lastCalc = null; finishCalc(id, res); return;
     }
     const sp = SEARCH[item] || { depth: 1 };
-    const opt = { K: sp.K || 12, N2: sp.N2, K2: sp.K2, overPen: overPen(), focusMargin: focusMargin(), rnd: seeded(12345), buf: new Float32Array(V.featLen(G, net.ver)) };
+    const opt = { K: sp.K || (lhsOn() ? 48 : 12), lhs: lhsOn(), N2: sp.N2, K2: sp.K2, overPen: overPen(), focusMargin: focusMargin(), rnd: seeded(12345), buf: new Float32Array(V.featLen(G, net.ver)) };
     let res;
     if(!s.hs && OPEN_BOOK[item] && OPEN_BOOK[item].includes(s.temp) && G.active.every(i => s.v[i] === 0)){
       res = V.evalActs(net, G, s, opt); res.sort((a, b) => b.q - a.q);
