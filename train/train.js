@@ -2,7 +2,10 @@
 // node train.js <商材> <回数> [自己対戦の局数] [ばらまく局面の数] [種] [前の重み]
 // 1回ごとに: 今のネットで1手先読みして打つ → 各局面の「一番良い手の値」を目標に学ぶ(価値反復)。
 // 環境変数 OVERS(ばらまく局面で、ゾーンを超えたマスを混ぜる割合。戻りの地金用。既定0、幽紋刀は 0.12)、RET(戻りで減るマスの決まりを変えて試す: ratio / near)、
-// LEVEL・FOCUS(学ぶ条件。既定 75・242)、LR(学習率の倍率。既定1。続きから学ぶ時は小さくする)、WARM=0(始めの4回だけ学習率を2倍にするのをやめる。続きから学ぶ時用)
+// MUT(突然変異: 自己対戦のうち、わざと間違った手を打つ局の割合。既定0)・MUTB(続けて間違える手数の上限。既定3)・MUTQ(間違いの手に選ぶ下限。一番良い手の見込みの何倍以上か。既定0.3)・
+// OVERPEN(超える罰。アプリと同じ打ち方で自己対戦する。手を選ぶ時だけ引き、覚える値には入れない。既定0)、
+// AVG(この回から後の重みを毎回足して平均し、w_<商材><TAG>_avg.json に書く。1本の学習の中の重みの平均。既定0=しない)、
+// EPS(上位5手から選ぶ寄り道の割合。既定0.1)、LEVEL・FOCUS(学ぶ条件。既定 75・242)、LR(学習率の倍率。既定1。続きから学ぶ時は小さくする)、WARM=0(始めの4回だけ学習率を2倍にするのをやめる。続きから学ぶ時用)
 'use strict';
 const fs = require('fs');
 const GAME = require('../src/game.js'), V = require('../src/value.js');
@@ -53,18 +56,44 @@ function choose(qs, eps, r) {
   return { pick: best, best };
 }
 
+// 突然変異: 一番良い手を外し、打てる手の全部(上位だけでなく)から同じ確率で選ぶ。
+// ねらい: ネットが低く見すぎている局面は、良い手だけを打っていると一度も通らず、間違いが直らない。わざと外れて、その先を本気で打った結果から学ぶ。
+// 見込みがほとんど無い手(すぐ失敗)は、先が無くて学べないので外す(MUTQ)
+const MUT = +(process.env.MUT || 0), MUTB = +(process.env.MUTB || 3), MUTQ = +(process.env.MUTQ || 0.3);
+const EPS = +(process.env.EPS || 0.1);
+const OVERPEN = +(process.env.OVERPEN || 0);
+// 罰を引く前の見込み(覚える値)
+function rawQ(s, x) {
+  if (!OVERPEN || !x.a || !x.a.t.area || !x.a.tg) return x.q;
+  let ok = 1;
+  for (const j of x.a.tg) {
+    const { rs, cr } = GAME.hitParams(G, s, x.a.t, j); let p = 0;
+    for (const o of GAME.massOutcomes(G.cells[j], s.v[j], s.bel[j], rs, cr)) if (o.w > G.cells[j][1]) p += o.p;
+    ok *= 1 - p;
+  }
+  return x.q + OVERPEN * (1 - ok);
+}
+function mutate(qs, r) {
+  let best = qs[0];
+  for (const x of qs) if (x.q > best.q) best = x;
+  const c = qs.filter(x => x.a && x !== best && x.q >= best.q * MUTQ);
+  return { pick: c.length ? c[Math.floor(r() * c.length)] : best, best };
+}
+
 // ---- 1局打つ(局面と目標を集める) ----
 // hsMode: 'none' 必殺なし / 'mid' 叩くたび10%でたまる(1局1回)。学習の時は、たまった手の所で目標のつながりを切る(いつたまるかは運なので、当てにさせない)
 function playGame(r, eps, collect, hsMode) {
   const s = GAME.newState(G), ideal = randIdeal(r);
   let charge = hsMode === 'mid'; if (HS && !hsMode) { const u = r(); if (u < 0.2) s.hs = 1; else charge = u < 0.7; }
-  const opt = { K: 12, rnd: r, buf: new Float32Array(D) };
+  const opt = { K: 12, rnd: r, buf: new Float32Array(D), overPen: OVERPEN };
   const traj = [];
+  let m0 = -1, m1 = -1;                          // 突然変異の手の範囲 [m0, m1)
+  if (collect && MUT && r() < MUT) { m0 = Math.floor(r() * 25); m1 = m0 + 1 + Math.floor(r() * MUTB); }
   for (let step = 0; step < 80; step++) {
     if (s.dead) break;
     const qs = V.evalActs(net, G, s, opt);
-    const { pick, best } = choose(qs, eps, r);
-    if (collect) traj.push({ f: V.features(G, s, null, net.ver), q: best.q, greedy: pick === best });
+    const { pick, best } = step >= m0 && step < m1 ? mutate(qs, r) : choose(qs, eps, r);
+    if (collect) traj.push({ f: V.features(G, s, null, net.ver), q: rawQ(s, best), greedy: pick === best });
     if (!pick.a) break;                          // やめる
     GAME.play(G, s, pick.a, ideal, r);
     if (charge && pick.a.t.area && r() < 0.1) { s.hs = 1; charge = false; if (collect) traj[traj.length - 1].greedy = false; }
@@ -229,21 +258,30 @@ if (process.env.PRE) {
   log(`pre n ${Y.length} mean ${(Y.reduce((a, b) => a + b, 0) / Y.length).toFixed(3)} loss ${loss.toFixed(4)} ${JSON.stringify(evaluate(300, 99))}`);
 }
 
+const AVG = +(process.env.AVG || 0);
+let avgSum = null, avgN = 0;
+function addAvg() {
+  if (!avgSum) avgSum = net.L.map(l => ({ n: l.n, m: l.m, W: new Float64Array(l.W.length), b: new Float64Array(l.b.length) }));
+  avgN++;
+  net.L.forEach((l, i) => { l.W.forEach((x, k) => { avgSum[i].W[k] += x; }); l.b.forEach((x, k) => { avgSum[i].b[k] += x; }); });
+  save({ sizes: net.sizes, L: avgSum.map(l => ({ n: l.n, m: l.m, W: l.W.map(x => x / avgN), b: l.b.map(x => x / avgN) })) }, OUT.replace('.json', '_avg.json'));
+}
 let bufX = [], bufY = [], bufA = [], bestGreat = -1;
 for (let it = 1; it <= ITERS; it++) {
   const t0 = Date.now();
   const X = [], Y = [], YA = [];
   const collect = (f, y, ya) => { X.push(f); Y.push(y); YA.push(ya); };
   let gw = 0;
-  for (let g = 0; g < GAMES; g++) { const j = playGame(rnd, 0.1, collect); gw += j.great; }
+  for (let g = 0; g < GAMES; g++) { const j = playGame(rnd, EPS, collect); gw += j.great; }
   // TDEPTH=2: ばらまいた局面の目標を2手読み(強と同じ上位 N2 手・2手目 K2 通り)で作る。1手読みより目の良い先生から学ぶ(2026-11-21)
   const TD = +(process.env.TDEPTH || 1);
-  const opt = { K: 8, rnd, buf: new Float32Array(D), N2: +(process.env.TN2 || 4), K2: +(process.env.TK2 || 8) };
+  const opt = { K: 8, rnd, buf: new Float32Array(D), overPen: OVERPEN, N2: +(process.env.TN2 || 4), K2: +(process.env.TK2 || 8) };
   const NS = TD === 2 ? Math.round(SAMPLED * +(process.env.TFRAC || 0.25)) : SAMPLED;
   for (let k = 0; k < NS; k++) {
     const s = sampleState(rnd);
     const qs = TD === 2 ? V.evalActs2(net, G, s, opt) : V.evalActs(net, G, s, opt);
-    let best = 0; for (const x of qs) best = Math.max(best, TD === 2 ? x.q2 : x.q);
+    let bx = null; for (const x of qs) { const q = TD === 2 ? x.q2 : x.q; if (!bx || q > bx.q) bx = { a: x.a, q }; }
+    const best = Math.max(0, rawQ(s, bx));
     X.push(V.features(G, s, null, net.ver)); Y.push(best); YA.push(NaN);
   }
   // 直近3回分を残して学ぶ
@@ -252,6 +290,7 @@ for (let it = 1; it <= ITERS; it++) {
   const AX = [].concat(...bufX), AY = [].concat(...bufY), AA = [].concat(...bufA);
   const loss = trainOn(AX, AY, 3, (it < 5 && process.env.WARM !== '0' ? 2e-3 : 1e-3) * LR_MUL, AA);
   save(net, OUT);
+  if (AVG && it >= AVG) addAvg();
   let ev = '';
   if (it % 3 === 0 || it === ITERS) {
     const e = evaluate(+(process.env.EVN || 400), 99); ev = JSON.stringify(e);
