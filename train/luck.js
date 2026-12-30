@@ -1,9 +1,9 @@
-// 運を引いた成績。node train/luck.js <組.json> <種> <局数> [並べる数]。環境変数 ITEM(既定 lamp。マスが光る ひだね・ハンマー・フライパン、戻りの商材には使えない)
+// 運を引いた成績。node train/luck.js <組.json> <種> <局数> [並べる数]。環境変数 ITEM(既定 lamp。みだれ打ちには使えない)・LEVEL・FOCUS(既定 80・253)・PEN(罰。既定1、ひだねは 0.6)
 // 組.json: { "base": 物差しにする重み, "arms": { 名前: { "w": 重み(配列なら合議), "d": 1|2|3, "o": { K, N2, K2, lhs … } } } }。1つ目が基準
 // 1局の点 = V(始め) + Σ_t ( E[V(次)|打った手] − V(今) )。期待値は 生の結果(最後の見込み)と同じで、会心・伸びの運の分だけ揺れが小さい
 const fs=require('fs'),{fork}=require('child_process'),R=require('path').join(__dirname,'..')+'/';
 const GAME=require(R+'src/game.js'),V=require(R+'src/value.js'),{seeded}=require(R+'train/scripted.js');
-const G=GAME.setup({item:process.env.ITEM||'lamp',level:80,hammer:'hikari',star:3,focus:253});
+const G=GAME.setup({item:process.env.ITEM||'lamp',level:+(process.env.LEVEL||80),hammer:'hikari',star:3,focus:+(process.env.FOCUS||253)});
 function one(f){const j=JSON.parse(fs.readFileSync(f));return {sizes:j.sizes,L:j.L}}
 function load(list){ const ns=[].concat(list).map(one),M=ns.length;let sizes,L;
   if(M===1){sizes=ns[0].sizes;L=ns[0].L}
@@ -14,27 +14,31 @@ function load(list){ const ns=[].concat(list).map(one),M=ns.length;let sizes,L;
   const net={sizes,L:L.map(l=>({n:l.n,m:l.m,W:Float32Array.from(l.W),b:Float32Array.from(l.b)}))};net.ver=V.verOf(G,sizes[0]);return net}
 module.exports={G,load,GAME,V,seeded,val,expNext};
 const buf=new Float32Array(200);
-function val(B,s){return s.dead?0:GAME.hasLegal(G,s)?V.value?V.value(B,G,s,buf):Math.max(GAME.stopProb(G,s),V.sigmoid(V.forward(B,V.features(G,s,buf,B.ver)))):GAME.stopProb(G,s)}
+function val(B,s){if(Array.isArray(s.lit)){const c=s.lit;let q=0;for(const x of c){s.lit=x;q+=val(B,s)}s.lit=c;return q/c.length}   // 光るマスは候補の平均(どれが光るかも運として引く)
+  return s.dead?0:GAME.hasLegal(G,s)?V.value?V.value(B,G,s,buf):Math.max(GAME.stopProb(G,s),V.sigmoid(V.forward(B,V.features(G,s,buf,B.ver)))):GAME.stopProb(G,s)}
+// 手を打った後の値。戻りの地金は、減る量 12〜16 を全部ためして平均する
+function after(B,t,a){if(G.trait!=='modori'){GAME.afterAct(G,t,a,null);return val(B,t)}
+  const c=GAME.cloneState(t);GAME.afterAct(G,c,a,null);if(!c.ret)return val(B,c);let q=0;for(let d=0;d<5;d++){const x=GAME.cloneState(t);GAME.afterAct(G,x,a,()=>(d+0.5)/5);q+=val(B,x)/5}return q}
 function expNext(B,s,a,rnd){ // 打った手の後の V の期待値(2マスまでは全部数える、4マスは 200 回引く)
-  if(!a.t.area){const t=GAME.cloneState(s);GAME.afterAct(G,t,a,null);return val(B,t)}
+  if(!a.t.area){const t=GAME.cloneState(s);return after(B,t,a)}
   const per=a.tg.map(j=>{const {rs,cr}=GAME.hitParams(G,s,a.t,j);return {j,outs:GAME.massOutcomes(G.cells[j],s.v[j],s.bel[j],rs,cr)}});
-  const fin=os=>{const t=GAME.cloneState(s);os.forEach((o,k)=>{const j=per[k].j;t.v[j]=o.w;t.bel[j]=o.bel;if(GAME.overDead(G,j,o.w))t.dead=true});if(t.dead)return 0;GAME.afterAct(G,t,a,null);return val(B,t)};
+  const fin=os=>{const t=GAME.cloneState(s);os.forEach((o,k)=>{const j=per[k].j;t.v[j]=o.w;t.bel[j]=o.bel;if(GAME.overDead(G,j,o.w))t.dead=true});if(t.dead)return 0;return after(B,t,a)};
   if(per.length===1){let q=0;for(const o of per[0].outs)q+=o.p*fin([o]);return q}
   if(per.length===2){let q=0;for(const o of per[0].outs)for(const p of per[1].outs)q+=o.p*p.p*fin([o,p]);return q}
   let q=0;const N=200;for(let k=0;k<N;k++){q+=fin(per.map(({outs})=>{let u=rnd(),o=outs[outs.length-1];for(const x of outs){u-=x.p;if(u<=0){o=x;break}}return o}))}return q/N}
 if(require.main===module){
 const [cf,SEED,N,NW=4]=process.argv.slice(2).map((x,i)=>i?+x:x);const cfg=JSON.parse(fs.readFileSync(cf)),names=Object.keys(cfg.arms);
-if(process.send){const w=+process.env.W;const B=load(cfg.base),nets=names.map(n=>load(cfg.arms[n].w));
+if(process.send){const w=+process.env.W;try{require('os').setPriority(19)}catch(e){}const B=load(cfg.base),nets=names.map(n=>load(cfg.arms[n].w));
   for(let g=w;g<N;g+=NW){const out={g};names.forEach((n,k)=>{const A=cfg.arms[n],net=nets[k],r=seeded(SEED*100003+g),s=GAME.newState(G),I=G.cells.map(z=>z?z[0]+Math.floor(r()*(z[1]-z[0]+1)):null);
-    const o={K:12,N2:4,K2:8,overPen:1,...A.o,rnd:seeded(SEED*7+g),buf:new Float32Array(200)},re=seeded(SEED*13+g);const t0=process.cpuUsage().user;let ms=0;
+    const o={K:12,N2:4,K2:8,overPen:+(process.env.PEN??1),...A.o,rnd:seeded(SEED*7+g),buf:new Float32Array(200)},re=seeded(SEED*13+g);const t0=process.cpuUsage().user;let ms=0;
     let adj=val(B,s);
     for(let k=0;k<80&&!s.dead;k++){const c0=process.cpuUsage().user;const qs=A.d===3?V.evalActs3(net,G,s,o):A.d===2?V.evalActs2(net,G,s,o):V.evalActs(net,G,s,o);const key=A.d>1?'q2':'q';const b=qs.reduce((a,b)=>b[key]>a[key]?b:a);ms+=process.cpuUsage().user-c0;
       if(!b.a){adj+=GAME.stopProb(G,s)-val(B,s);break}
       adj+=expNext(B,s,b.a,re)-val(B,s);GAME.play(G,s,b.a,I,r)}
-    out[n]=[GAME.judge(G,s,I).great?1:0,adj,ms/1000]});process.send(out)}process.disconnect()}
+    const jj=GAME.judge(G,s,I);out[n]=[jj.great?1:0,adj,ms/1000,jj.great||(!jj.over&&jj.reached)?0:1]});process.send(out)}process.disconnect()}
 else{const res=[];let live=NW;const t0=Date.now();for(let w=0;w<NW;w++){const c=fork(__filename,process.argv.slice(2),{env:{...process.env,W:w}});c.on('message',m=>res.push(m));c.on('exit',()=>{if(--live)return;
   const st=a=>{const m=a.reduce((x,y)=>x+y,0)/a.length;return [m,Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/(a.length-1)/a.length)]};
   const f=x=>(100*x).toFixed(2);console.log(res.length+'局 種'+SEED,((Date.now()-t0)/1000).toFixed(0)+'秒');
   for(const n of names){const a=st(res.map(r=>r[n][0])),b=st(res.map(r=>r[n][1])),d=st(res.map(r=>r[n][1]-r[names[0]][1])),dr=st(res.map(r=>r[n][0]-r[names[0]][0]));
-   console.log(n.padEnd(8),'生',f(a[0]),'±'+f(a[1]),'| 運を引く',f(b[0]),'±'+f(b[1]),'| 差',f(d[0]),'±'+f(d[1]),'z',(d[0]/(d[1]||1)).toFixed(1),'(生の差',f(dr[0]),'±'+f(dr[1])+')',(st(res.map(r=>r[n][2]))[0]/1000).toFixed(2)+'秒/局')}})}}
+   console.log(n.padEnd(8),'生',f(a[0]),'±'+f(a[1]),'| 運を引く',f(b[0]),'±'+f(b[1]),'| 差',f(d[0]),'±'+f(d[1]),'z',(d[0]/(d[1]||1)).toFixed(1),'(生の差',f(dr[0]),'±'+f(dr[1])+')',(st(res.map(r=>r[n][2]))[0]/1000).toFixed(2)+'秒/局 失敗(生)',f(st(res.map(r=>r[n][3]))[0]))}})}}
 }

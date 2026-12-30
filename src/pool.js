@@ -68,7 +68,7 @@
         const N = nets[m.cfg.item]; if (!N.n) N.n = toNet(N.j, V, G);
         const acts = GAME.legalActs(G, m.s), out = [];
         for (const t of m.tasks) {
-          const opt = Object.assign({}, m.opt, { rnd: seeded(m.opt.seed + 7919 * (t.i + 1) + 104729 * t.lo), buf: new Float32Array(V.featLen(G, N.n.ver)) });
+          const opt = Object.assign({}, m.opt, { rnd: seeded(m.opt.seed + 7919 * (t.i + 1) + 104729 * t.lo), rndA: seeded(m.opt.seed + 7919 * (t.i + 1)), buf: new Float32Array(V.featLen(G, N.n.ver)) });
           out.push([t.k, V.act2Part(N.n, G, m.s, acts[t.i], opt, t)]);
         }
         self.postMessage({ id: m.id, out });
@@ -133,7 +133,7 @@
       const chunks = [], per = Math.max(1, Math.ceil(acts.length / (this.size * 3)));
       for (let i = 0; i < acts.length; i += per) chunks.push([...Array(Math.min(per, acts.length - i)).keys()].map(k => i + k));
       const q = new Array(acts.length).fill(0);
-      await Promise.all(chunks.map(idx => this.run(Object.assign({ type: 'job', phase: 1, idx, opt: { K: opt.K, overPen: opt.overPen, focusMargin: opt.focusMargin, seed: opt.seed } }, sc))
+      await Promise.all(chunks.map(idx => this.run(Object.assign({ type: 'job', phase: 1, idx, opt: { K: opt.K, lhs: opt.lhs, overPen: opt.overPen, focusMargin: opt.focusMargin, seed: opt.seed } }, sc))
         .then(chk).then(r => { for (const [i, v] of r.out) q[i] = v; })));
       if (cancelled) return null;
       const res = acts.map((a, i) => ({ a, q: q[i] }));
@@ -142,7 +142,7 @@
       const srt = res.filter(x => x.a).sort((x, y) => y.q - x.q);
       const cut = opt.margin && srt.length ? srt[0].q - opt.margin : -Infinity;   // 1位から margin より下は2手読みしない
       const top = srt.slice(0, opt.N2).filter(x => x.q >= cut);
-      const o2 = { K: opt.Ki || 8, K2: opt.K2, overPen: opt.overPen, leafPen: opt.leafPen, focusMargin: opt.focusMargin, seed: opt.seed };
+      const o2 = { K: opt.Ki || 8, K2: opt.K2, lhs: opt.lhs, overPen: opt.overPen, leafPen: opt.leafPen, focusMargin: opt.focusMargin, seed: opt.seed };
       if (opt.split === false) {     // 前の配り方: 1つの手を1つの Worker に
         await Promise.all(top.map(x => this.run(Object.assign({ type: 'job', phase: 2, idx: [acts.indexOf(x.a)], opt: o2 }, sc))
           .then(chk).then(r => { for (const [, v] of r.out) x.q2 = v; })));

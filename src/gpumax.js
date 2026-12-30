@@ -107,13 +107,13 @@ const TRAIT: u32 = ${G.trait === 'hikari' ? 0 : 1}u;
     const disp = (pass, pipe, g, n) => { pass.setPipeline(pipe); pass.setBindGroup(0, g); pass.dispatchWorkgroups(Math.ceil(n / 64)); };
     let chain = Promise.resolve(), stats = {};
     // 子の局面 children の、手ごとの1手読みの値(打てない手は -1)と、最後にやめる確率
-    async function evalChildren(children, K, overPen, seed) {
+    async function evalChildren(children, K, overPen, seed, lhs) {
       const n = children.length; sizeC(n);
       const ab = new ArrayBuffer(n * SW * 4), I = new Int32Array(ab), F = new Float32Array(ab);
       children.forEach((c, i) => packState(G, c, I, F, i * SW));
       dev.queue.writeBuffer(bCH, 0, ab);
       const pb = new ArrayBuffer(32), pu = new Uint32Array(pb), pf = new Float32Array(pb);
-      pu[0] = n; pu[1] = nA; pu[2] = K; pu[3] = seed >>> 0; pf[4] = overPen; pf[5] = toolCrit;
+      pu[0] = n; pu[1] = nA; pu[2] = K; pu[3] = seed >>> 0; pf[4] = overPen; pf[5] = toolCrit; pu[6] = lhs ? 1 : 0;
       dev.queue.writeBuffer(bP, 0, pb);
       const T = n * (nA + 1);
       if (!capL) sizeL(1);
@@ -141,7 +141,7 @@ const TRAIT: u32 = ${G.trait === 'hikari' ? 0 : 1}u;
     }
     // 最強の読み(pool.js の evalMax と同じ形で返す)
     async function evalMaxRaw(s, opt, net) {
-      const o1 = { K: opt.K || 12, overPen: opt.overPen, focusMargin: opt.focusMargin || 0, rnd: seeded(opt.seed), buf: new Float32Array(111) };
+      const o1 = { K: opt.K || 12, lhs: opt.lhs, overPen: opt.overPen, focusMargin: opt.focusMargin || 0, rnd: seeded(opt.seed), buf: new Float32Array(111) };
       const res = V.evalActs(net, G, s, o1);              // 1段目(CPU)。最後が「やめる」
       for (const x of res) if (!x.a) x.q2 = x.q;
       const top = res.filter(x => x.a).sort((a, b) => b.q - a.q).slice(0, opt.N2);
@@ -165,9 +165,10 @@ const TRAIT: u32 = ${G.trait === 'hikari' ? 0 : 1}u;
           }
         } else {
           const per = a.tg.map(j => { const { rs, cr } = GAME.hitParams(G, s, a.t, j); return { j, outs: GAME.massOutcomes(G.cells[j], s.v[j], s.bel[j], rs, cr) }; });
+          const dr = opt.lhs ? V.drawAll(per, opt.K2 || 8, rnd) : null;
           for (let k = 0; k < (opt.K2 || 8); k++) {
             const s2 = GAME.cloneState(s);
-            for (const { j, outs } of per) { let u = rnd(), o = outs[outs.length - 1]; for (const y of outs) { u -= y.p; if (u <= 0) { o = y; break; } } s2.v[j] = o.w; s2.bel[j] = o.bel; if (GAME.overDead(G, j, o.w)) s2.dead = true; }
+            for (let c = 0; c < per.length; c++) { const { j, outs } = per[c]; let o; if (dr) o = dr[c][k]; else { let u = rnd(); o = outs[outs.length - 1]; for (const y of outs) { u -= y.p; if (u <= 0) { o = y; break; } } } s2.v[j] = o.w; s2.bel[j] = o.bel; if (GAME.overDead(G, j, o.w)) s2.dead = true; }
             wsum += 1; if (!s2.dead) { GAME.afterAct(G, s2, a, null); addChild(V.cutF(s2, fm), 1, terms); }
           }
         }
@@ -175,7 +176,7 @@ const TRAIT: u32 = ${G.trait === 'hikari' ? 0 : 1}u;
         if (opt.overPen && a.t.area) { let ok = 1; for (const j of a.tg) { const { rs, cr } = GAME.hitParams(G, s, a.t, j); let o2 = 0; for (const o of GAME.massOutcomes(G.cells[j], s.v[j], s.bel[j], rs, cr)) if (o.w > G.cells[j][1]) o2 += o.p; ok *= 1 - o2; } pen = opt.overPen * (1 - ok); }
         plans.push({ x, terms, wsum, pen });
       });
-      const out = children.length ? await evalChildren(children, opt.Ki || opt.K || 12, opt.overPen || 0, (opt.seed * 2654435761) >>> 0) : new Float32Array(0);
+      const out = children.length ? await evalChildren(children, opt.Ki || opt.K || 12, opt.overPen || 0, (opt.seed * 2654435761) >>> 0, opt.lhs) : new Float32Array(0);
       const best = children.map((_, i) => { let m = 0; const b = i * (nA + 1); for (let k = 0; k <= nA; k++) if (out[b + k] > m) m = out[b + k]; return m; });
       for (const p of plans) { let sum = 0; for (const [i, w] of p.terms) sum += w * best[i]; p.x.q2 = (p.wsum > 0 ? sum / p.wsum : 0) - p.pen; }
       for (const x of res) if (x.q2 === undefined) x.q2 = -1;

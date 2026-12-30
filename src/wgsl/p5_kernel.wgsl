@@ -4,7 +4,7 @@
 // 葉は value.js の terminalOr と同じ(死んでいれば0、打てる手が無ければやめる確率、ほかは max(やめる確率, sigmoid(ネット)))。
 // 複数マスの手の K 通りの引き方は GPU の乱数(CPU とは別の並び。count と emit は同じ並び)。1マスの手は結果を全部数えるので CPU と同じ答え。
 
-struct Params { n_child: u32, n_act: u32, k: u32, seed: u32, over_pen: f32, tool_crit: f32, pad0: u32, pad1: u32 }
+struct Params { n_child: u32, n_act: u32, k: u32, seed: u32, over_pen: f32, tool_crit: f32, lhs: u32, pad1: u32 }
 @group(0) @binding(0) var<uniform> P: Params;
 @group(0) @binding(1) var<storage, read> CH: array<u32>;          // 子の局面(1つ 79 語)
 @group(0) @binding(2) var<storage, read> ACTS: array<Act>;
@@ -55,6 +55,7 @@ fn after_term(s: ptr<function, State>, w: f32) {
 
 var<private> outs: array<array<Outcome, 32>, 4>;
 var<private> nouts: array<u32, 4>;
+var<private> perm: array<array<u32, 64>, 4>;      // lhs: マスごとの引く順(value.js の drawAll と同じ考え。K は 64 まで)
 
 fn act_walk(s: ptr<function, State>, a: Act) {
   if (a.ncell == 0u) { var t = *s; after_act(&t, a); after_term(&t, 1.0); return; }
@@ -85,10 +86,17 @@ fn act_walk(s: ptr<function, State>, a: Act) {
     return;
   }
   let K = P.k;
+  let lhs = P.lhs != 0u && K <= 64u;
+  if (lhs) {
+    for (var c = 0u; c < a.ncell; c++) {
+      for (var k = 0u; k < K; k++) { perm[c][k] = k; }
+      for (var k = K - 1u; k > 0u; k--) { let j = min(k, u32(rand() * f32(k + 1u))); let x = perm[c][k]; perm[c][k] = perm[c][j]; perm[c][j] = x; }
+    }
+  }
   for (var k = 0u; k < K; k++) {
     var t = *s; var dead = false;
     for (var c = 0u; c < a.ncell; c++) {
-      let j = a.cells[c]; var u = rand(); var pick = nouts[c] - 1u;
+      let j = a.cells[c]; var u = rand(); if (lhs) { u = (f32(perm[c][k]) + u) / f32(K); } var pick = nouts[c] - 1u;
       for (var q = 0u; q < nouts[c]; q++) { u -= outs[c][q].p; if (u <= 0.0) { pick = q; break; } }
       let o = outs[c][pick];
       t.v[j] = o.w; t.bel[j] = o.bel; if (over_dead(j, o.w)) { dead = true; }

@@ -416,11 +416,14 @@ function featLen(G, ver) { return ver === 4 ? featLen(G, 2) + 2 : ver === 1 ? G.
       }
     } else {
       const per = a.tg.map(j => { const { rs, cr } = GAME.hitParams(G, s, a.t, j); return { j, outs: GAME.massOutcomes(G.cells[j], s.v[j], s.bel[j], rs, cr) }; });
+      // lhs は K2 回ぶんをまとめて引くので、手分けした Worker どうしで同じ並びになるよう、手ごとの乱数(opt.rndA)で引く
+      const dr = opt.lhs ? drawAll(per, opt.K2 || 8, opt.rndA || rnd) : null;
       for (let k = part.lo; k < part.hi; k++) {
         const s2 = GAME.cloneState(s);
-        for (const { j, outs } of per) {
-          let u = rnd(), o = outs[outs.length - 1];
-          for (const y of outs) { u -= y.p; if (u <= 0) { o = y; break; } }
+        for (let c = 0; c < per.length; c++) {
+          const { j, outs } = per[c]; let o;
+          if (dr) o = dr[c][k];
+          else { let u = rnd(); o = outs[outs.length - 1]; for (const y of outs) { u -= y.p; if (u <= 0) { o = y; break; } } }
           s2.v[j] = o.w; s2.bel[j] = o.bel; if (GAME.overDead(G, j, o.w)) s2.dead = true;
         }
         wsum += 1;
@@ -673,7 +676,7 @@ function featLen(G, ver) { return ver === 4 ? featLen(G, 2) + 2 : ver === 1 ? G.
     return res;
   }
 
-  const VALUE = { evalAuto, cutF, trimIdle, act2Value, act2Part, act2Parts, stateKey, act3Value, evalActs3, hsVal, evalActsHS, PER_MASS, GLOBAL, featLen, verOf, features, makeNet, forward, sigmoid, valueOf, actValue, evalActs, evalActs2, terminalOr };
+  const VALUE = { evalAuto, drawAll, cutF, trimIdle, act2Value, act2Part, act2Parts, stateKey, act3Value, evalActs3, hsVal, evalActsHS, PER_MASS, GLOBAL, featLen, verOf, features, makeNet, forward, sigmoid, valueOf, actValue, evalActs, evalActs2, terminalOr };
   if (isNode) module.exports = VALUE;
   else root.KajiValue = VALUE;
 })(typeof window !== 'undefined' ? window : globalThis);
