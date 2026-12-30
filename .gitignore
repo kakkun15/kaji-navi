@@ -13,3 +13,4 @@ train/w_pot_avg4.json
 train/hs_out/
 train/yumon_bg/
 train/w_yumon_bg_*.json
+train/duel_*.jsonl
