@@ -1,6 +1,8 @@
 const C = KajiCore, GM = KajiGame, V = KajiValue, W = window.KAJI_WEIGHTS || {};
 const ITEM_ORDER = ['lamp', 'hidane', 'pot', 'hammer', 'pan', 'orb', 'jueki', 'ito', 'yumon', 'needle'];
-const SEARCH = { lamp: { depth: 2, K: 6, N2: 3, K2: 4 } };       // ランプだけ軽い2手読み(1000局で +4pt)
+// ランプだけ2手読み。上位4手・2手目8通り(強と同じ広さ)。前は K6・3手・4通り。学び直した重みと合わせて 同じ 5180局(種970)で 71.56→75.42%(z 4.7)、
+// 新しい種 3540局(種971)で 71.92→75.06%(z 3.1)。古い重みのまま深くしても上がらない。もっと深く(6手・16通り)しても同じ(2026-12-30)
+const SEARCH = { lamp: { depth: 2, K: 12, N2: 4, K2: 8 } };
 const $ = id => document.getElementById(id);
 const STORE = 'kajiNaviV1', CFG_STORE = 'kajiNaviCfgV1';
 // 条件は「開始の集中力」だけ。ハンマーは光の鍛冶ハンマー★3 で決め打ち。
