@@ -499,7 +499,7 @@ function featLen(G, ver) { return ver === 4 ? featLen(G, 2) + 2 : ver === 1 ? G.
   const LATEOPT = { N2: 6, K2: 24, KR2: 4 };
   function evalAuto(net, G, s, opt) {
     const late = G.def && G.def.late && s.F < G.def.late;
-    const res = late ? evalActs2(net, G, s, Object.assign({}, opt, LATEOPT, { tt: null, _lopt: null })) : evalActs(net, G, s, opt);
+    const res = late ? evalActs2(net, G, s, Object.assign({}, opt, LATEOPT, opt.late, { tt: null, _lopt: null })) : evalActs(net, G, s, opt);
     const v = x => late ? x.q2 : x.q, hit = x => x.a && x.a.t.area ? 1 : 0;
     return res.sort((a, b) => (v(b) - v(a)) || (hit(b) - hit(a)));      // 同点なら叩く手を先に
   }
