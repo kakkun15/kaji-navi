@@ -1,6 +1,6 @@
 // 運を引いた点数で学ぶ。node train/train_luck.js <始めの重み> <出力の名前> <回数> <1回の局数> <種>
 // 環境変数: DEP(打ち手 1=1手読み 2=アプリと同じ2手読み)、LR(既定 3e-4)、NW(並べる数)、LAM(λ。既定1)、KEEP(残す回数)、RAW=1(対照: 運を引かず、最後の結果をそのまま教える)、
-// ITEM・PEN(luck.js と同じ。既定 lamp・1)、HS=1(必殺も学ぶ。ver 4 の重み)、OVERS(途中の局面でゾーンを超えたマスを混ぜる割合。戻りの地金用)、DEP=auto(幽紋刀の evalAuto で打つ)、
+// ITEM・PEN(luck.js と同じ。既定 lamp・1)、HS=1(必殺も学ぶ。ver 4 の重み。1手ごとに本当の確率 GAME.HS_STEP でたまる。たまった局面を多めに見せるため、打ち始めは2割)、OVERS(途中の局面でゾーンを超えたマスを混ぜる割合。戻りの地金用)、DEP=auto(幽紋刀の evalAuto で打つ)、
 // MIN(分。この時間で区切って止める。同じ命令でもう一度呼ぶと続きから)
 const fs=require('fs'),{fork}=require('child_process');const {G,load,GAME,V,seeded,val,expNext}=require('./luck.js');
 const [INIT,OUT,IT=10,NG=400,SEED=1]=process.argv.slice(2).map((x,i)=>i<2?x:+x);
@@ -16,13 +16,13 @@ function sampleState(r){ // 途中の局面(終盤〜序盤)。train.js と同�
 function game(net,r,buf,X,Y){
   const start=r()<0.3?sampleState(r):GAME.newState(G),s=start;
   const I=G.cells.map((z,i)=>{if(!z)return null;let u=r();const b=s.bel[i];for(let k=0;k<b.length;k++){u-=b[k];if(u<=0)return z[0]+k}return z[1]});
-  const o={K:32,KR:4,late:{KR2:4},N2:4,K2:16,lhs:1,overPen:PEN,rnd:r,buf};let charge=HS&&!s.hs&&r()<0.4;let m0=-1,m1=-1;if(r()<MUT){m0=Math.floor(r()*22);m1=m0+1+Math.floor(r()*3)}
+  const o={K:32,KR:4,late:{KR2:4},N2:4,K2:16,lhs:1,overPen:PEN,rnd:r,buf};if(HS&&s.first&&r()<0.2)s.hs=1;let m0=-1,m1=-1;if(r()<MUT){m0=Math.floor(r()*22);m1=m0+1+Math.floor(r()*3)}
   const T=[];
   for(let k=0;k<80&&!s.dead;k++){
     const lt=DEP==='auto'&&s.F<G.def.late,qs=DEP==='auto'?V.evalAuto(net,G,s,o):DEP===2?V.evalActs2(net,G,s,o):V.evalActs(net,G,s,o),key=DEP===2||lt?'q2':'q';let b=qs[0];for(const x of qs)if(x[key]>b[key])b=x;
     let p=b;if(k>=m0&&k<m1){const c=qs.filter(x=>x.a&&x!==b&&x.q>=b.q*0.3);if(c.length)p=c[Math.floor(r()*c.length)]}
     const f=V.features(G,s,null,net.ver),v=val(net,s),q=b.a?expNext(net,s,b.a,r):GAME.stopProb(G,s);
-    T.push({f,v,q,g:p===b,stop:!p.a});if(!p.a)break;GAME.play(G,s,p.a,I,r);if(charge&&p.a.t.area&&r()<0.1){s.hs=1;charge=false}}
+    T.push({f,v,q,g:p===b,stop:!p.a});if(!p.a)break;GAME.play(G,s,p.a,I,r);if(HS&&!s.hs&&!s.hsd&&r()<GAME.HS_STEP)s.hs=1}
   // y_t = q_t + λ (y_{t+1} − V(s_{t+1}))。わざと外れた所では尾を切る
   let y=s.dead?0:GAME.stopProb(G,s),vn=y;
   for(let t=T.length-1;t>=0;t--){const x=T[t];
