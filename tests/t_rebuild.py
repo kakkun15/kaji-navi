@@ -42,7 +42,7 @@ def start(pg, tid, tg): pg.evaluate("([t, g]) => __navi.startAct(__navi.G.acts.f
 ST = lambda T, F, v, lit='null': "s => { s.first = false; s.temp = %d; s.F = %d; s.lit = %s; s.hs = 0; s.dead = false; s.lastHit = null; s.litCand = null; s.v = %s; const G = __navi.G; s.bel = G.cells.map(z => z ? new Array(z[1] - z[0] + 1).fill(1 / (z[1] - z[0] + 1)) : []); }" % (T, F, lit, json.dumps(v))
 HIT1 = ST(2050, 181, [172, 55, 55, 27, 0, 0])              # 推奨: 弱ねらい打ち 左上(値4つ)
 HIT7 = ST(1850, 200, [120, 150, 130, 150, 130, 90])        # 推奨: たたく 右中(値7つ)
-HIT4 = ST(1400, 220, [100, 120, 100, 120, 60, 40], '2')    # 推奨: 超4連打ち 中と下の段(光が右中 3 だと熱風おろしの方が良い。2026-12-31)
+HIT4 = ST(1400, 180, [172, 120, 100, 120, 60, 40], '2')    # 推奨: 超4連打ち 中と下の段(集中力 220・左上 100 だと2倍打ちと五分。K=4000 で +0.9pt の差がある局面。2027-01-01)
 FIRE = ST(1250, 200, [0, 0, 0, 0, 0, 0])                   # 推奨: 火力上げ
 CR = ST(1700, 200, [172, 240, 200, 240, 200, 140])         # 叩いた後も光らない温度(会心の比べ用)
 LIT = ST(1400, 180, [172, 55, 55, 27, 0, 0], '[1,2,3,4,5]')
@@ -113,7 +113,7 @@ with sync_playwright() as p:
     chk(f'戻すに名前「{pg.inner_text("#undo")}」', pg.inner_text('#undo').split('\n') == ['戻す', '超4連打ち'])
     # やめる: 推奨に戻る
     mut(pg, HIT4); press(pg, vals(pg)[0]); pg.click('#dCancel'); pg.wait_for_timeout(150)
-    chk('何マス: やめると推奨に戻る(何も入らない)', pg.evaluate('__navi.pend') is None and pg.evaluate('__navi.s.v') == [100, 120, 100, 120, 60, 40] and pg.is_visible('#undo') and pg.is_visible('#dVals') and best(pg) == 'chouyon:2,3,4,5')
+    chk('何マス: やめると推奨に戻る(何も入らない)', pg.evaluate('__navi.pend') is None and pg.evaluate('__navi.s.v') == [172, 120, 100, 120, 60, 40] and pg.is_visible('#undo') and pg.is_visible('#dVals') and best(pg) == 'chouyon:2,3,4,5')
 
     # ---------- 結果の無い手 ----------
     mut(pg, FIRE); pg.wait_for_timeout(300)
@@ -360,3 +360,4 @@ with sync_playwright() as p:
     chk(f'エラー無し {errs}', not errs); ctx.close()
     b.close()
 print('ALL OK' if not ng else f'NG {len(ng)}: {ng}')
+raise SystemExit(1 if ng else 0)

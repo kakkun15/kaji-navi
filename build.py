@@ -8,7 +8,7 @@ out = root / 'dist'; out.mkdir(exist_ok=True)
 # 商材ごとに使う重み(train/ の中)。無ければ次の候補を使う
 WEIGHTS = {
     'lamp':   ['w_lamp_v3m_best.json', 'w_lamp_v3_best.json'],   # ランプ: Lv80・253 で学び直した3本の平均(2026-12-30)
-    'hidane': ['w_hidane_h128_best.json'],
+    'hidane': ['w_hidane_h128_best.json'],   # ひだね: 運を引いた学習で学び直し(2027-01-01)
     'pot':    ['w_pot_best.json'],
     'hammer': ['w_hammer_v3c_best.json', 'w_hammer_v3_best.json', 'w_hammer.json'],
     'pan':    ['w_pan_v3c_best.json', 'w_pan_v3b_best.json', 'w_pan_v3_best.json'],
