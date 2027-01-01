@@ -1,5 +1,5 @@
 // ---- お助け: もうけ(素材の値段から、どれを作るのが一番得か)と、とくぎの並び(ゲームの「職人とくぎ設定」に写す表) ----
-// 素材と個数: 幽紋刀は利用者がゲームで確かめた物。ほかは攻略サイトの検索結果(2026-12-27。ゲーム画面では未確認)
+// 素材と個数: 幽紋刀は利用者がゲームで確かめた物。ほかは攻略サイトの検索結果(2026-12-27。ゲーム画面では未確認)。コンプレシオンは dq10.i-k-e.net(2027-01-01)
 // n10: 大成功で10個できる物(成功は1〜3個 → 2個で計算。利用者の損益 成功 −40万・失敗 −60万 の差とも合う)。それ以外は1回に1つで、★で値段が違う
 const OT_AT = '汗と涙の結晶', OT_HI = 'ようせいのひだね', OT_CH = '超ようせいのひだね', OT_ORB = '虹色のオーブ';
 const OT_REC = {
@@ -8,6 +8,7 @@ const OT_REC = {
   ito:    { n10: true, m: [['あまつゆのいと', 50], [OT_AT, 99], [OT_ORB, 30]] },
   orb:    { n10: true, m: [['レッドオーブ', 3], ['ブルーオーブ', 3], ['イエローオーブ', 3], ['グリーンオーブ', 3], ['パープルオーブ', 3]] },
   yumon:  { m: [['幽門流星石', 30], ['ナドラダイト鉱石', 5], ['宵闇のジェル', 5], ['ヘビーメタル', 30], [OT_CH, 10]] },
+  compre: { m: [['流星石', 30], ['プルルンジェム', 4], ['こんじきの雲', 4], ['ヘビーメタル', 10], [OT_CH, 10]] },
   lamp:   { m: [['デモニウム鉱石', 10], ['暗夜の魔石', 1], ['たそがれゴケ', 1], ['ナイトメアリーフ', 1], [OT_CH, 3]] },
   pot:    { m: [['デモニウム鉱石', 10], ['カオスベリー', 1], ['彼岸の砂', 1], ['ささやく枯れ葉', 1], [OT_CH, 3]] },
   hammer: { m: [['マデュライト', 12], ['大きなこうら', 80], [OT_AT, 30], [OT_HI, 20]] },
@@ -16,14 +17,15 @@ const OT_REC = {
 };
 // 大成功・失敗の割合: アプリの「ふつう」・Lv80・集中力253・必殺なし(2026-12-31、引き方を直した後)。運を引いた成績で各500〜1700局、幽紋刀の大成功だけは画面と同じ条件の2400局(種9201・9202)
 const OT_RATE = { hidane: [.82, .02], yumon: [.55, .06], lamp: [.78, .01], pot: [.75, .02], hammer: [.88, .01],
-  pan: [.85, .01], orb: [.77, .03], jueki: [.73, .01], ito: [.58, .05], needle: [.55, .01] };
+  pan: [.85, .01], orb: [.77, .03], jueki: [.73, .01], ito: [.58, .05], needle: [.55, .01],
+  compre: [.80, .01] };      // コンプレシオンは 1000局・種65(2027-01-01)
 const OT_HAMMER = '光の鍛冶ハンマー ★3', OT_USES = 30, OT_FEE = 0.05;      // ハンマーは1本で30回、バザーの手数料は売上の5%
 // とくぎの並び: 縦5マスの列を左から。カーソルを左上から動かす数と、前の技から動かす数の合計が一番少ない並び(上と同じ500局の技の回数から)
 const OT_ORDER = {
   dougu: { show: ['karyoku', 'neppuu', 'sanbai', 'chouyon', 'naname', 'nerai', 'tataku', 'jgnerai', 'jouge', 'sayuu', 'jakunerai', 'nibai', 'hiyashi', 'tekagen', 'yonren'],
            hide: ['midare'], hot: ['neppuu', 'karyoku', 'tataku', 'nerai', 'jakunerai'], pct: 71 },
-  buki:  { show: ['midare', 'neppuu', 'tataku', 'nibai', 'yonren', 'karyoku', 'jgnerai', 'nerai', 'tekagen', 'chouyon', 'sanbai', 'jouge', 'jakunerai', 'hiyashi'],
-           hide: ['naname', 'sayuu'], hot: ['midare', 'neppuu', 'karyoku', 'tataku', 'jgnerai'], pct: 86 },
+  buki:  { show: ['midare', 'neppuu', 'tataku', 'nibai', 'yonren', 'karyoku', 'jgnerai', 'nerai', 'tekagen', 'chouyon', 'sanbai', 'jouge', 'jakunerai', 'hiyashi', 'naname', 'sayuu'],      // 幽紋刀の14個 + 後ろの2つはコンプレシオンだけで使う(500局・種66で打つ回数の 2.3%・1.2%)
+           hide: [], hot: ['midare', 'neppuu', 'karyoku', 'tataku', 'jgnerai'], pct: 86 },
 };
 const OT_JOB = { dougu: '道具鍛冶', buki: '武器鍛冶' };
 const OT_STORE = 'kajiNaviPriceV1';
@@ -82,9 +84,9 @@ function otOrder(){
   const off = offList(), all = OT_ORDER[otJob], L = all.show.filter(id => !off.includes(id)), cols = Math.ceil(L.length / 5);
   return `<div class="seg" id="otJ">${Object.keys(OT_JOB).map(j => `<button type="button" data-j="${j}" aria-pressed="${j === otJob}">${OT_JOB[j]}</button>`).join('')}</div>
   <div class="otg" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${L.map((id, i) => `<span class="${all.hot.includes(id) ? 'hot' : ''}"><i>${i + 1}</i><b>${C.TECH[id].name.replace('打ち', '<wbr>打ち')}</b></span>`).join('')}</div>
-  <p class="otn"><b>非表示にする技:</b> ${all.hide.map(id => C.TECH[id].name).join('・')}(${otJob === 'buki' ? '幽紋刀では使わない' : 'このアプリはすすめない'})</p>
+  <p class="otn">${all.hide.length ? `<b>非表示にする技:</b> ${all.hide.map(id => C.TECH[id].name).join('・')}(このアプリはすすめない)` : '<b>ななめ打ち・左右打ち:</b> コンプレシオンで使う。幽紋刀だけなら非表示でいい'}</p>
   <p class="otn"><b>ゲームでの場所:</b> さくせん → いろいろ設定 → キャラクターの設定 → 職人とくぎ設定</p>
-  <p class="otn">橙は、よく使う5つ(打つ回数の${all.pct}%)。番号は左の列の上から順。</p>`;
+  <p class="otn">橙は、${otJob === 'buki' ? '幽紋刀で' : ''}よく使う5つ(打つ回数の${all.pct}%)。番号は左の列の上から順。</p>`;
 }
 function otRender(){
   const item1 = !!OT_REC[otView];
@@ -95,7 +97,7 @@ function otRender(){
   if(item1) otFresh();
   $('otM').querySelector('.sheet').scrollTop = 0;
 }
-function openOt(){ otView = 'rank'; otJob = item === 'yumon' ? 'buki' : 'dougu'; otRender(); $('otM').classList.add('show'); }
+function openOt(){ otView = 'rank'; otJob = item === 'yumon' || item === 'compre' ? 'buki' : 'dougu'; otRender(); $('otM').classList.add('show'); }
 $('otOpen').onclick = openOt;
 $('otOpen2').onclick = () => { $('setM').classList.remove('show'); openOt(); };      // 幅の狭い画面は、上の段に置くと商材の名前が切れるので設定の中
 $('ezOt2').onclick = () => { $('ezM').classList.remove('show'); openOt(); };

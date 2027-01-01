@@ -17,7 +17,7 @@ function isTest(){ return power === 'maxTest' && !!W[item + '_test']; }
 const OVER_PEN = 1;
 // 商材ごとの罰。ひだねは 0.6: 1手読み・同じ局 2000局(種960・961)で 罰1 72.45% / 0.6 73.3%
 // (片方だけ大成功 8局 / 25局)。超えて失敗は 0.5% → 0.8% と少しだけ増える
-const OVER_PEN_MAP = { hidane: 0.6, pot: 0.6, orb: 0, yumon: 0, jueki: 0.6, ito: 0.6 };   // 虹色のオーブ・幽紋刀は超えても戻りで戻せるので、超える罰は無し
+const OVER_PEN_MAP = { hidane: 0.6, pot: 0.6, orb: 0, yumon: 0, jueki: 0.6, ito: 0.6, compre: 0.6 };   // 虹色のオーブ・幽紋刀は超えても戻りで戻せるので、超える罰は無し
 function overPen(){ return OVER_PEN_MAP[item] ?? OVER_PEN; }
 // 集中力の余裕(value.js の focusMargin): 打った後の局面の集中力を F−m と少なめに見積もる(届かずで火種0個を減らす)。
 // ひだね: 1手読み・同じ局 4000局(種960〜963・Lv80・集中力253): m=10 で 大成功 80.30→80.20%(z −0.1)・届かず+超え 3.45→2.30%(z 3.3)。
@@ -44,7 +44,7 @@ const STRONGOPT = { K: 12, Ki: 12, N2: 4, K2: 8, seed: 12345 };
 //   ふつう(種974) ひだね 78.7→81.4%・オーブ 74.2→76.7%・ツボ 70.5→74.5%・ハンマー 86.8→88.5%・フライパン 81.5→84.8%・樹液 70.5→72.7%・いと 54.1→57.8%(500〜800局、z 3.9〜6.6)
 //   幽紋刀(画面と同じ条件・各1400局・種9201。2手読みの範囲も広げた): 必殺なし 51.2→55.1%・必殺あり 86.9→91.7%(合わせて z 4.2)。みだれ打ちは当たり方1つにつき 2→8回(KR)
 //   強(種971) ひだね 83.1→86.2%・オーブ 76.9→80.2%・ツボ 75.3→79.4%(60〜112局、z 3.0〜3.2)・ハンマーは差なし
-const LHS_ITEMS = ['lamp', 'hidane', 'orb', 'pot', 'hammer', 'pan', 'jueki', 'ito', 'needle', 'yumon'];      // 今は全部の商材
+const LHS_ITEMS = ['lamp', 'hidane', 'orb', 'pot', 'hammer', 'pan', 'jueki', 'ito', 'needle', 'yumon', 'compre'];      // 今は全部の商材
 function lhsOn(){ return LHS_ITEMS.includes(item); }
 function deepOpt(){      // 強・最強の読みの設定
   const o = power === 'strong' ? STRONGOPT : MAXOPT;

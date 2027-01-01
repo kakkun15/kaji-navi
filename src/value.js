@@ -490,6 +490,9 @@ function featLen(G, ver) { return ver === 4 ? featLen(G, 2) + 2 : ver === 1 ? G.
     const cut = opt.margin ? order[0].q - opt.margin : -Infinity;
     const top = order.slice(0, N).filter(x => x.a && x.q >= cut);
     for (const x of top) x.q2 = act2Value(net, G, s, x.a, opt);
+    // 決勝(opt.N3・K3): 2手読みの上位 N3 手だけ、K3 通りで引き直して比べる(たまたま良い目を引いた手を選ばないため。実験用。既定は無し)
+    if (opt.N3) { const o3 = Object.assign({}, opt, { K2: opt.K3 || 96 }); for (const x of top.slice().sort((p, q) => q.q2 - p.q2).slice(0, opt.N3)) { x.q3 = act2Value(net, G, s, x.a, o3); }
+      const f = top.filter(x => x.q3 !== undefined), hi = Math.max(...f.map(x => x.q3)); for (const x of top) x.q2 = x.q3 !== undefined ? x.q3 : Math.min(x.q2, hi - 1e-6); }
     for (const x of q1) if (x.q2 === undefined) x.q2 = x.a ? -1 : x.q;   // やめるは確定値
     return q1;
   }

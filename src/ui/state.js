@@ -1,5 +1,5 @@
 const C = KajiCore, GM = KajiGame, V = KajiValue, W = window.KAJI_WEIGHTS || {};
-const ITEM_ORDER = ['lamp', 'hidane', 'pot', 'hammer', 'pan', 'orb', 'jueki', 'ito', 'yumon', 'needle'];
+const ITEM_ORDER = ['lamp', 'hidane', 'pot', 'hammer', 'pan', 'orb', 'jueki', 'ito', 'yumon', 'compre', 'needle'];
 // ランプだけ2手読み。上位4手・2手目8通り(強と同じ広さ)。前は K6・3手・4通り。学び直した重みと合わせて 同じ 5180局(種970)で 71.56→75.42%(z 4.7)、
 // 新しい種 3540局(種971)で 71.92→75.06%(z 3.1)。古い重みのまま深くしても上がらない。もっと深く(6手・16通り)しても同じ(2026-12-30)
 // その後、引き方を直して(lhs、opts.js の LHS_ITEMS)K24・2手目24通りに: 運を引いた成績 520局(種508・509)で 75.1→77.8%(2026-12-31)
@@ -59,10 +59,14 @@ function setItem(key, keepState){
 
 // ---- 保存(この端末だけ) ----
 function save(){ try{ localStorage.setItem(STORE, JSON.stringify({ item, s, hist: hist.slice(-40) })); }catch(e){} }
+// 保存した盤面が、今の商材の形(マスの数・見当の長さ・数字)と合うか。壊れた保存で開くと画面が出なくなるので、合わなければ使わない
+function okState(key, x){ const z = GM.ITEMS[key].cells, num = Number.isFinite;
+  return !!x && num(x.temp) && num(x.F) && Array.isArray(x.v) && Array.isArray(x.bel) && x.v.length === z.length && x.bel.length === z.length
+    && z.every((c, i) => c ? num(x.v[i]) && Array.isArray(x.bel[i]) && x.bel[i].length === c[1] - c[0] + 1 && x.bel[i].every(num) : true); }
 function restore(){
   try{
     const j = JSON.parse(localStorage.getItem(STORE) || 'null');
-    if(j && GM.ITEMS[j.item] && j.s){ item = j.item; G = mkG(item); net = loadNet(item); s = j.s; hist = j.hist || [];
+    if(j && GM.ITEMS[j.item] && okState(j.item, j.s)){ item = j.item; G = mkG(item); net = loadNet(item); s = j.s; hist = Array.isArray(j.hist) ? j.hist.filter(h => okState(item, h)) : [];
       if(s.ret){ s.v[s.ret.j] = Math.max(0, s.ret.from - 14); s.ret = null; }   // 戻りの値を入れる途中で閉じていたら平均で減らす
       return true; }
   }catch(e){}
