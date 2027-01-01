@@ -1,5 +1,5 @@
 const C = KajiCore, GM = KajiGame, V = KajiValue, W = window.KAJI_WEIGHTS || {};
-const ITEM_ORDER = ['lamp', 'hidane', 'pot', 'hammer', 'pan', 'orb', 'jueki', 'ito', 'yumon', 'needle'];
+const ITEM_ORDER = ['lamp', 'hidane', 'pot', 'hammer', 'pan', 'orb', 'jueki', 'ito', 'yumon', 'compre', 'needle'];
 // ランプだけ2手読み。上位4手・2手目8通り(強と同じ広さ)。前は K6・3手・4通り。学び直した重みと合わせて 同じ 5180局(種970)で 71.56→75.42%(z 4.7)、
 // 新しい種 3540局(種971)で 71.92→75.06%(z 3.1)。古い重みのまま深くしても上がらない。もっと深く(6手・16通り)しても同じ(2026-12-30)
 // その後、引き方を直して(lhs、opts.js の LHS_ITEMS)K24・2手目24通りに: 運を引いた成績 520局(種508・509)で 75.1→77.8%(2026-12-31)
