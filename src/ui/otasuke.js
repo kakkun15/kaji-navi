@@ -17,13 +17,14 @@ const OT_REC = {
 };
 // 大成功・失敗の割合: アプリの「ふつう」・Lv80・集中力253・必殺なし(2026-12-31、引き方を直した後)。運を引いた成績で各500〜1700局、幽紋刀の大成功だけは画面と同じ条件の2400局(種9201・9202)
 const OT_RATE = { hidane: [.82, .02], yumon: [.55, .06], lamp: [.78, .01], pot: [.75, .02], hammer: [.88, .01],
-  pan: [.85, .01], orb: [.77, .03], jueki: [.73, .01], ito: [.58, .05], needle: [.55, .01] };
+  pan: [.85, .01], orb: [.77, .03], jueki: [.73, .01], ito: [.58, .05], needle: [.55, .01],
+  compre: [.80, .01] };      // コンプレシオンは 1000局・種65(2027-01-01)
 const OT_HAMMER = '光の鍛冶ハンマー ★3', OT_USES = 30, OT_FEE = 0.05;      // ハンマーは1本で30回、バザーの手数料は売上の5%
 // とくぎの並び: 縦5マスの列を左から。カーソルを左上から動かす数と、前の技から動かす数の合計が一番少ない並び(上と同じ500局の技の回数から)
 const OT_ORDER = {
   dougu: { show: ['karyoku', 'neppuu', 'sanbai', 'chouyon', 'naname', 'nerai', 'tataku', 'jgnerai', 'jouge', 'sayuu', 'jakunerai', 'nibai', 'hiyashi', 'tekagen', 'yonren'],
            hide: ['midare'], hot: ['neppuu', 'karyoku', 'tataku', 'nerai', 'jakunerai'], pct: 71 },
-  buki:  { show: ['midare', 'neppuu', 'tataku', 'nibai', 'yonren', 'karyoku', 'jgnerai', 'nerai', 'tekagen', 'chouyon', 'sanbai', 'jouge', 'jakunerai', 'hiyashi', 'naname', 'sayuu'],      // 幽紋刀の14個 + 後ろの2つはコンプレシオンだけで使う(400局・種51で打つ回数の 2.6%・1.3%)
+  buki:  { show: ['midare', 'neppuu', 'tataku', 'nibai', 'yonren', 'karyoku', 'jgnerai', 'nerai', 'tekagen', 'chouyon', 'sanbai', 'jouge', 'jakunerai', 'hiyashi', 'naname', 'sayuu'],      // 幽紋刀の14個 + 後ろの2つはコンプレシオンだけで使う(500局・種66で打つ回数の 2.3%・1.2%)
            hide: [], hot: ['midare', 'neppuu', 'karyoku', 'tataku', 'jgnerai'], pct: 86 },
 };
 const OT_JOB = { dougu: '道具鍛冶', buki: '武器鍛冶' };
