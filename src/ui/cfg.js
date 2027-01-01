@@ -41,7 +41,7 @@ $('cfgOk').onclick = () => {
   cfg = { focus: f, off: offDraft.slice(), input: inDraft, size: cfg.size }; saveCfg();
   $('cfgM').classList.remove('show');
   G = mkG(item); net = loadNet(item);
-  if(fresh) s = GM.newState(G);
+  if(fresh) s = freshState();
   save(); recalc();
 };
 

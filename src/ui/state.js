@@ -57,6 +57,14 @@ function setItem(key, keepState){
   save(); recalc();
 }
 
+// 打ち始めの局面を作る。まだ1手も打っていない局で必殺がたまっているなら、たまったまま残す
+// (打ち始めに「使う技」を決め直したり、外から reset が来たりした時に消えていた。消したい時は「必殺」か「最初から」を押す)
+function freshState(){
+  const keep = s && (s.hs | 0) === 1 && s.first && s.temp === GM.START_TEMP && G.active.every(i => !s.v[i]), n = GM.newState(G);
+  if(keep) n.hs = 1;
+  return n;
+}
+
 // ---- 保存(この端末だけ) ----
 function save(){ try{ localStorage.setItem(STORE, JSON.stringify({ item, s, hist: hist.slice(-40) })); }catch(e){} }
 // 保存した盤面が、今の商材の形(マスの数・見当の長さ・数字)と合うか。壊れた保存で開くと画面が出なくなるので、合わなければ使わない
