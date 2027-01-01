@@ -22,11 +22,11 @@ function pick({ G, net, buf, o }, s) {
   if (b.a && !b.a.t.area && qv(b) >= 0.995) { const h = res.find(x => x.a && x.a.t.area && qv(x) >= qv(b) - 0.005); if (h) return h.a; }
   return (s.hs ? res : V.trimIdle(net, G, s, res, { overPen: 0, buf }))[0].a;
 }
-// 1局。mode: none 必殺なし / mid 叩くたび10%でたまる(1局1回)
+// 1局。mode: none 必殺なし / mid 叩くたび10%でたまる(1局1回)/ real 本当の確率(打ち始め10%・1手ごと1%)。測る mode は環境変数 MODES(既定 none,mid)
 function playApp(P, seed, g, mode) {
   const { G } = P, r = seeded(seed * 100003 + g), rc = seeded(seed * 31 + g);
   const s = GAME.newState(G), ideal = G.cells.map(z => z ? z[0] + Math.floor(r() * (z[1] - z[0] + 1)) : null);
-  let charged = false;
+  let charged = false; if (mode === 'real' && rc() < GAME.HS_START) { s.hs = 1; charged = true; }
   for (let k = 0; k < 80 && !s.dead; k++) {
     if (!GAME.hasLegal(G, s)) break;
     const a = pick(P, s); if (!a) break;
@@ -40,6 +40,7 @@ function playApp(P, seed, g, mode) {
     s.ret = null;
     const u = rc();
     if (mode === 'mid' && !charged && a.t.area && u < 0.1) { s.hs = 1; charged = true; }
+    if (mode === 'real' && !charged && u < GAME.HS_STEP) { s.hs = 1; charged = true; }
   }
   return GAME.judge(G, s, ideal).great ? 1 : 0;
 }
@@ -52,16 +53,17 @@ if (require.main === module) {
     process.stdout.write(o); return;
   }
   const N = +process.argv[2], seed = +process.argv[3], cfgs = process.argv.slice(4), per = 100, NW = +(process.env.WORKERS || Math.max(1, os.cpus().length - 1));
+  const MODES = (process.env.MODES || 'none,mid').split(',');
   const out = {}, jobs = [];
-  for (let st = 0; st < N; st += per) for (const c of cfgs) for (const m of ['none', 'mid']) jobs.push([c, m, st]);
+  for (let st = 0; st < N; st += per) for (const c of cfgs) for (const m of MODES) jobs.push([c, m, st]);
   let k = 0;
   const work = async () => { while (k < jobs.length) { const [c, m, st] = jobs[k++], [f, late, nw] = c.split('@');
     (out[c + m] = out[c + m] || [])[st / per] = await new Promise((ok, ng) => { const p = spawn(process.execPath, [__filename, 'part', path.resolve(f), late || 0, Math.min(per, N - st), seed, st, m, nw || '']); let o = ''; p.stdout.on('data', d => { o += d; }); p.stderr.pipe(process.stderr); p.on('close', x => x ? ng(new Error('part ' + x)) : ok(o)); }); } };
   Promise.all(Array.from({ length: NW }, work)).then(() => {
     for (const c of cfgs) { let X = 0, Y = 0; const L = [];
-      for (const m of ['none', 'mid']) { const A = out[cfgs[0] + m].join(''), B = out[c + m].join(''); let x = 0, y = 0, w = 0;
+      for (const m of MODES) { const A = out[cfgs[0] + m].join(''), B = out[c + m].join(''); let x = 0, y = 0, w = 0;
         for (let i = 0; i < B.length; i++) { w += +B[i]; if (A[i] > B[i]) x++; if (A[i] < B[i]) y++; } X += x; Y += y;
-        L.push(`${m === 'none' ? '必殺なし' : '必殺あり'} ${(w / B.length * 100).toFixed(2)}%(片方だけ ${x}/${y}・z ${((y - x) / Math.sqrt(x + y || 1)).toFixed(2)})`); }
+        L.push(`${{ none: '必殺なし', mid: '必殺あり', real: '本当の確率' }[m]} ${(w / B.length * 100).toFixed(2)}%(片方だけ ${x}/${y}・z ${((y - x) / Math.sqrt(x + y || 1)).toFixed(2)})`); }
       console.log(`${c}  各${N}局・種${seed}  ${L.join('  ')}  合わせて z ${((Y - X) / Math.sqrt(X + Y || 1)).toFixed(2)}`); }
   });
 }

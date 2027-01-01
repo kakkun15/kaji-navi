@@ -778,7 +778,7 @@ body.easy .sheet h2{font-size:18px;color:var(--ink)}
   }
   function cloneState(s) {
     return { v: s.v.slice(), bel: s.bel.map(b => b && b.slice()), temp: s.temp, F: s.F,
-             first: s.first, lit: s.lit, dead: s.dead, hs: s.hs | 0, last: s.last || null, ret: s.ret || null };
+             first: s.first, lit: s.lit, dead: s.dead, hs: s.hs | 0, hsd: s.hsd | 0, last: s.last || null, ret: s.ret || null };
   }
 
   // ---- 必殺(ヘパイトスの炎) ---------------------------------------------
@@ -786,6 +786,8 @@ body.easy .sheet h2{font-size:18px;color:var(--ink)}
   // 使うと、次に叩く技は当たったマスがすべて会心になる。火力上げ・冷やし込みでは効果は消えない。
   // チャージが来る確率は公表されていないので、計算ではチャージを起こさない(画面で「チャージが来た」と入れた時だけ使う)。
   const HS_TECH = { id: 'hissatsu', name: 'ヘパイトスの炎', lv: 0, mp: 0, pow: 0, area: null, dT: -50, hs: true };
+  // 記録から数えた確率(2026-12-31): 打ち始めにもうたまっている 58/593 局・途中は1手につき 103/10921(叩く手も温度の手も同じくらい)。学習と成績だけが使う
+  const HS_START = 0.10, HS_STEP = 0.01;
   const HS_ACT = { t: HS_TECH, tg: [] };
 
   // ---- ゾーンを超えた時 ---------------------------------------------------
@@ -903,7 +905,7 @@ body.easy .sheet h2{font-size:18px;color:var(--ink)}
     s.F -= costOf(G, s, a.t);
     s.last = a.t.id;
     s.temp += a.t.dT;
-    if (a.t.hs) s.hs = 2;
+    if (a.t.hs) { s.hs = 2; s.hsd = 1; }          // hsd: この局の必殺はもう使った(1局1回)
     else if (s.hs === 2 && a.t.area) s.hs = 0;
     s.first = false;
     s.lit = null;
@@ -1118,7 +1120,7 @@ body.easy .sheet h2{font-size:18px;color:var(--ink)}
     return { great: reached && err <= G.T, reached, over: s.dead, err };
   }
 
-  const GAME = { easyInfer, needCrit, retInfer, randHits, randPats, randOutcomes, HS_ACT, overDead, retTarget, RET_MIN, RET_MAX, hasLegal, ITEMS, START_TEMP, TEMP_MAX, areaSets, setup, newState, cloneState, legalActs, costOf,
+  const GAME = { easyInfer, needCrit, retInfer, randHits, randPats, randOutcomes, HS_ACT, HS_START, HS_STEP, overDead, retTarget, RET_MIN, RET_MAX, hasLegal, ITEMS, START_TEMP, TEMP_MAX, areaSets, setup, newState, cloneState, legalActs, costOf,
                  hitParams, massOutcomes, afterAct, play, critPosterior, critBelief, massErrDist, stopProb, judge };
   if (typeof module !== 'undefined' && module.exports) module.exports = GAME;
   else root.KajiGame = GAME;
