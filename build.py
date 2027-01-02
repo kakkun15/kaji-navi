@@ -16,7 +16,7 @@ WEIGHTS = {
     'needle': ['w_needle_w128_best.json', 'w_needle_r0_best.json'],   # さいほう針: 隠れ層を128に広げて、運を引いた学習を2回(2027-01-02)
     'yumon':  ['w_yumon_best.json'],    # 幽紋刀: みだれ打ちあり・ゼロから学習(2026-12-23)
     'jueki':  ['w_jueki_best.json'],    # 超かがやきの樹液: 運を引いた学習を2回(2027-01-02)
-    'ito':    ['w_ito_best.json'],      # 超あまつゆのいと: 運を引いた学習を2回(2027-01-01)
+    'ito':    ['w_ito_best.json'],      # 超あまつゆのいと: 運を引いた学習を3回(2027-01-02)
     'compre': ['w_compre_best.json'],   # コンプレシオン: 樹液の重みから、運を引いた学習を3回(2027-01-01)
 }
 
