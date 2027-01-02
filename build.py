@@ -7,16 +7,16 @@ out = root / 'dist'; out.mkdir(exist_ok=True)
 
 # 商材ごとに使う重み(train/ の中)。無ければ次の候補を使う
 WEIGHTS = {
-    'lamp':   ['w_lamp_v3m_best.json', 'w_lamp_v3_best.json'],   # ランプ: Lv80・253 で学び直した3本の平均(2026-12-30)
+    'lamp':   ['w_lamp_w128_best.json', 'w_lamp_v3m_best.json'],   # ランプ: 隠れ層を128に広げて、運を引いた学習を2回(2027-01-01)
     'hidane': ['w_hidane_h128_best.json'],   # ひだね: 運を引いた学習で学び直し(2027-01-01)
-    'pot':    ['w_pot_best.json'],
+    'pot':    ['w_pot_best.json'],      # あくまの錬金ツボ: 運を引いた学習を2回(2027-01-02)
     'hammer': ['w_hammer_v3c_best.json', 'w_hammer_v3_best.json', 'w_hammer.json'],
     'pan':    ['w_pan_v3c_best.json', 'w_pan_v3b_best.json', 'w_pan_v3_best.json'],
-    'orb':    ['w_orb_best.json', 'w_orba1_best.json'],   # 虹色のオーブ: ひだねの重みから戻りの地金で学び直し(2026-10-25)
-    'needle': ['w_needle_r0_best.json'],
+    'orb':    ['w_orb_best.json', 'w_orba1_best.json'],   # 虹色のオーブ: 運を引いた学習を2回(2027-01-02)
+    'needle': ['w_needle_w128_best.json', 'w_needle_r0_best.json'],   # さいほう針: 隠れ層を128に広げて、運を引いた学習を2回(2027-01-02)
     'yumon':  ['w_yumon_best.json'],    # 幽紋刀: みだれ打ちあり・ゼロから学習(2026-12-23)
-    'jueki':  ['w_jueki_best.json'],    # 超かがやきの樹液: ひだねの重みから(2026-11-21 夜の学習・25分だけ。ふつう72.1%/強74.3%)
-    'ito':    ['w_ito_best.json'],      # 超あまつゆのいと: ひだねの重みから(2026-11-21 夜の学習。最強63.7% 300局・種962)
+    'jueki':  ['w_jueki_best.json'],    # 超かがやきの樹液: 運を引いた学習を2回(2027-01-02)
+    'ito':    ['w_ito_best.json'],      # 超あまつゆのいと: 運を引いた学習を2回(2027-01-01)
     'compre': ['w_compre_best.json'],   # コンプレシオン: 樹液の重みから、運を引いた学習を3回(2027-01-01)
 }
 
