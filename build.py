@@ -12,7 +12,7 @@ WEIGHTS = {
     'pot':    ['w_pot_best.json'],      # あくまの錬金ツボ: 運を引いた学習を2回(2027-01-02)
     'hammer': ['w_hammer_v3c_best.json', 'w_hammer_v3_best.json', 'w_hammer.json'],
     'pan':    ['w_pan_v3c_best.json', 'w_pan_v3b_best.json', 'w_pan_v3_best.json'],
-    'orb':    ['w_orb_best.json', 'w_orba1_best.json'],   # 虹色のオーブ: ひだねの重みから戻りの地金で学び直し(2026-10-25)
+    'orb':    ['w_orb_best.json', 'w_orba1_best.json'],   # 虹色のオーブ: 運を引いた学習を2回(2027-01-02)
     'needle': ['w_needle_r0_best.json'],
     'yumon':  ['w_yumon_best.json'],    # 幽紋刀: みだれ打ちあり・ゼロから学習(2026-12-23)
     'jueki':  ['w_jueki_best.json'],    # 超かがやきの樹液: 運を引いた学習を2回(2027-01-02)
