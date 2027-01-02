@@ -9,7 +9,7 @@ out = root / 'dist'; out.mkdir(exist_ok=True)
 WEIGHTS = {
     'lamp':   ['w_lamp_w128_best.json', 'w_lamp_v3m_best.json'],   # ランプ: 隠れ層を128に広げて、運を引いた学習を2回(2027-01-01)
     'hidane': ['w_hidane_h128_best.json'],   # ひだね: 運を引いた学習で学び直し(2027-01-01)
-    'pot':    ['w_pot_best.json'],
+    'pot':    ['w_pot_best.json'],      # あくまの錬金ツボ: 運を引いた学習を2回(2027-01-02)
     'hammer': ['w_hammer_v3c_best.json', 'w_hammer_v3_best.json', 'w_hammer.json'],
     'pan':    ['w_pan_v3c_best.json', 'w_pan_v3b_best.json', 'w_pan_v3_best.json'],
     'orb':    ['w_orb_best.json', 'w_orba1_best.json'],   # 虹色のオーブ: ひだねの重みから戻りの地金で学び直し(2026-10-25)
